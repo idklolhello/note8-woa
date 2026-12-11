@@ -1,0 +1,72 @@
+## @file
+#  Boot manager policy for Exynos 8895.
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION    = 1.30
+  BASE_NAME      = Exynos8895PlatformBootManagerLib
+  FILE_GUID      = 5c2f9c11-6b47-4a0e-8e1d-2f8a1c7d43b9
+  MODULE_TYPE    = DXE_DRIVER
+  VERSION_STRING = 1.0
+  LIBRARY_CLASS  = PlatformBootManagerLib|DXE_DRIVER
+
+[Sources]
+  PlatformBootManager.c
+  BootScreen.c
+  BootScreen.h
+  FirmwareProbe.h
+  FrequencyProbe.S
+  # Bring-up scaffolding; goes away with the USB host driver.
+  UsbProbe.c
+  UsbProbe.h
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  ShellPkg/ShellPkg.dec
+  Exynos8895Pkg/Exynos8895Pkg.dec
+
+[LibraryClasses]
+  ArmLib
+  ArmSmcLib
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  # Bring-up scaffolding, with UsbProbe.c.
+  ExynosI2cLib
+  DevicePathLib
+  IoLib
+  MemoryAllocationLib
+  SerialPortLib
+  UefiBootManagerLib
+  UefiBootServicesTableLib
+  UefiRuntimeServicesTableLib
+  UefiLib
+
+[Protocols]
+  gEfiGraphicsOutputProtocolGuid                ## CONSUMES
+  gEfiHiiFontProtocolGuid                       ## CONSUMES
+  gEfiLoadedImageProtocolGuid                   ## CONSUMES
+  gEfiSimpleTextInProtocolGuid                  ## CONSUMES
+  gEfiSimpleFileSystemProtocolGuid              ## CONSUMES
+  # Borrowed by the USB probe, to survive reading a block that is not there.
+  gEfiCpuArchProtocolGuid                       ## CONSUMES
+  # Counted by the USB probe, to say how much of the bus came up.
+  gEfiUsbIoProtocolGuid                         ## CONSUMES
+
+[Guids]
+  # The Shell's file name inside the firmware volume, so a boot option can
+  # point at it.
+  gUefiShellFileGuid                            ## CONSUMES
+
+  # Namespace of the OsIndications variable, which is how BDS is asked to open
+  # the firmware UI instead of booting straight through.
+  gEfiGlobalVariableGuid                        ## PRODUCES ## Variable:L"OsIndications"
+  # Looked up by the loader scaffolding, to say whether ACPI exists at all.
+  gEfiAcpi20TableGuid                           ## CONSUMES
+  # Signalled here because nothing else does, and third-party images stay
+  # blocked until it is.
+  gEfiEventExitBootServicesGuid                  ## CONSUMES ## Event
+  gEfiEndOfDxeEventGroupGuid                    ## PRODUCES ## Event

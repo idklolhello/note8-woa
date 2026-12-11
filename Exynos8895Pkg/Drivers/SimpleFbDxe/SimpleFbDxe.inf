@@ -1,0 +1,73 @@
+## @file
+#  GOP over the framebuffer left running by sboot on Exynos 8895.
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION    = 1.30
+  BASE_NAME      = SimpleFbDxe
+  FILE_GUID      = 3e306d8b-23f9-4906-9622-7953f4cf1f04
+  MODULE_TYPE    = DXE_DRIVER
+  VERSION_STRING = 1.0
+  ENTRY_POINT    = SimpleFbDxeInitialize
+
+[Sources]
+  SimpleFbDxe.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  ArmPkg/ArmPkg.dec
+  Exynos8895Pkg/Exynos8895Pkg.dec
+
+[LibraryClasses]
+  BaseMemoryLib
+  DebugLib
+  DxeServicesTableLib
+  IoLib
+  MemoryAllocationLib
+  PcdLib
+  UefiBootManagerLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+  UefiLib
+
+[Protocols]
+  gEfiGraphicsOutputProtocolGuid      ## PRODUCES
+  gEfiDevicePathProtocolGuid          ## PRODUCES
+  #
+  # Watched, not required: the driver reports which architectural protocols
+  # appear, because BDS is only dispatched once they all do and something is
+  # keeping that from happening.
+  #
+  gEfiCpuArchProtocolGuid             ## CONSUMES
+  gEfiTimerArchProtocolGuid           ## CONSUMES
+  gEfiWatchdogTimerArchProtocolGuid   ## CONSUMES
+  gEfiResetArchProtocolGuid           ## CONSUMES
+  gEfiRealTimeClockArchProtocolGuid   ## CONSUMES
+  gEfiMonotonicCounterArchProtocolGuid ## CONSUMES
+  gEfiCapsuleArchProtocolGuid         ## CONSUMES
+  gEfiSecurityArchProtocolGuid        ## CONSUMES
+  gEfiRuntimeArchProtocolGuid         ## CONSUMES
+  gEfiMetronomeArchProtocolGuid       ## CONSUMES
+  gEfiBdsArchProtocolGuid             ## CONSUMES
+
+[FixedPcd]
+  gExynos8895TokenSpaceGuid.PcdFrameBufferBase
+  gExynos8895TokenSpaceGuid.PcdFrameBufferWidth
+  gExynos8895TokenSpaceGuid.PcdFrameBufferHeight
+  gExynos8895TokenSpaceGuid.PcdFrameBufferStride
+  gExynos8895TokenSpaceGuid.PcdDisplayZoom
+
+[Depex]
+  #
+  # Wait for variable writes to work.
+  #
+  # With a TRUE depex this driver runs in the first dispatch round, before
+  # VariableRuntimeDxe exists - so the console variables it writes go nowhere,
+  # BDS finds no console, and the screen keeps whatever was painted on it last.
+  # The GOP still ends up installed well before BDS runs, so nothing is lost by
+  # waiting.
+  #
+  gEfiVariableWriteArchProtocolGuid

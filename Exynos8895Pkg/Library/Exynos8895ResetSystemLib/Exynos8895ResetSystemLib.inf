@@ -1,0 +1,28 @@
+[Defines]
+  INF_VERSION   = 0x00010005
+  BASE_NAME     = Exynos8895ResetSystemLib
+  FILE_GUID     = 4e8c20ce-e933-4541-afe4-7d637d8baa0c
+  MODULE_TYPE   = DXE_RUNTIME_DRIVER
+  VERSION_STRING = 1.0
+  LIBRARY_CLASS = ResetSystemLib|DXE_RUNTIME_DRIVER
+  CONSTRUCTOR   = Exynos8895ResetSystemLibConstructor
+
+[Sources]
+  Exynos8895ResetSystemLib.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  ArmPkg/ArmPkg.dec
+  Exynos8895Pkg/Exynos8895Pkg.dec
+
+[LibraryClasses]
+  ArmLib
+  ArmMonitorLib
+  DxeServicesTableLib
+  IoLib
+  UefiBootServicesTableLib
+  UefiRuntimeServicesTableLib
+
+[Guids]
+  gEfiEventVirtualAddressChangeGuid

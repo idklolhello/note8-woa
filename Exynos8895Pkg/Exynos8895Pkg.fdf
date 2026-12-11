@@ -1,0 +1,213 @@
+#
+#  Flash description for Exynos 8895 (dreamlte).
+#
+#  The image is not flash at all: it is an Android boot.img payload that sboot
+#  loads and enters like an arm64 Linux kernel. The first 32 KB therefore carry
+#  a Linux kernel image header so sboot's loader accepts the image, and the
+#  firmware volume starts right after it. Layout follows
+#  ArmVirtPkg/ArmVirtQemuKernel.fdf, which solves the same problem for
+#  "qemu -kernel".
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+#
+
+################################################################################
+#
+# FD Section
+#
+################################################################################
+
+[FD.EXYNOS8895_UEFI]
+#
+# The image is linked for 0x86000000 and moves itself there before running.
+#
+# sboot loads the payload somewhere different on every boot - 0x8008C000,
+# 0x80100000 and 0x80094000 were all measured, the last two from the same
+# flashed image - and ignores the text_offset in the arm64 header. Since SEC
+# runs execute-in-place and is never relocated, a fixed base can only be right
+# by luck, so the stub in the first 32 KB relocates the image here first.
+#
+# 0x86000000 rather than the 0x80080000 the header implies: writing to that
+# address resets the phone. It was only ever assumed to be usable, while
+# 0x86000000 is one of the addresses the firmware's own memory probes write and
+# read back successfully on this device.
+#
+BaseAddress   = 0x86000000|gArmTokenSpaceGuid.PcdFdBaseAddress
+Size          = 0x00800000|gArmTokenSpaceGuid.PcdFdSize
+ErasePolarity = 1
+BlockSize     = 0x00001000
+NumBlocks     = 0x800
+
+#
+# The arm64 image header and the self-relocating entry stub, assembled from
+# Exynos8895Pkg/Relocate/Relocate.S by build.sh.
+#
+# It carries the header sboot needs to accept the image at all, works out where
+# it was actually loaded, copies the whole firmware to PcdFdBaseAddress, and
+# jumps to the firmware volume at offset 0x8000 - where GenFv has planted a
+# branch to the SEC entry point.
+#
+0x00000000|0x00008000
+FILE = Exynos8895Pkg/Relocate/Relocate.bin
+
+0x00008000|0x007F8000
+gArmTokenSpaceGuid.PcdFvBaseAddress|gArmTokenSpaceGuid.PcdFvSize
+FV = FVMAIN_COMPACT
+
+################################################################################
+#
+# FV Section
+#
+################################################################################
+
+[FV.FvMain]
+FvNameGuid         = 076194fb-467c-40e6-9851-2eac51f4b25b
+BlockSize          = 0x40
+NumBlocks          = 0         # This FV gets compressed, so make it just big enough
+FvAlignment        = 16
+ERASE_POLARITY     = 1
+MEMORY_MAPPED      = TRUE
+STICKY_WRITE       = TRUE
+LOCK_CAP           = TRUE
+LOCK_STATUS        = TRUE
+WRITE_DISABLED_CAP = TRUE
+WRITE_ENABLED_CAP  = TRUE
+WRITE_STATUS       = TRUE
+WRITE_LOCK_CAP     = TRUE
+WRITE_LOCK_STATUS  = TRUE
+READ_DISABLED_CAP  = TRUE
+READ_ENABLED_CAP   = TRUE
+READ_STATUS        = TRUE
+READ_LOCK_CAP      = TRUE
+READ_LOCK_STATUS   = TRUE
+
+  INF MdeModulePkg/Core/Dxe/DxeMain.inf
+  INF MdeModulePkg/Universal/PCD/Dxe/Pcd.inf
+
+  #
+  # Architectural protocols
+  #
+  INF ArmPkg/Drivers/CpuDxe/CpuDxe.inf
+  INF MdeModulePkg/Core/RuntimeDxe/RuntimeDxe.inf
+  INF MdeModulePkg/Universal/SecurityStubDxe/SecurityStubDxe.inf
+  INF MdeModulePkg/Universal/CapsuleRuntimeDxe/CapsuleRuntimeDxe.inf
+  INF MdeModulePkg/Universal/Variable/RuntimeDxe/VariableRuntimeDxe.inf
+  INF MdeModulePkg/Universal/MonotonicCounterRuntimeDxe/MonotonicCounterRuntimeDxe.inf
+  INF MdeModulePkg/Universal/ResetSystemRuntimeDxe/ResetSystemRuntimeDxe.inf
+  INF Exynos8895Pkg/Drivers/RealTimeClockRuntimeDxe/RealTimeClockRuntimeDxe.inf
+  INF EmbeddedPkg/MetronomeDxe/MetronomeDxe.inf
+  INF MdeModulePkg/Universal/HiiDatabaseDxe/HiiDatabaseDxe.inf
+
+  #
+  # ACPI
+  #
+  INF MdeModulePkg/Universal/SmbiosDxe/SmbiosDxe.inf
+  INF Exynos8895Pkg/Drivers/SmbiosPlatformDxe/SmbiosPlatformDxe.inf
+
+  INF MdeModulePkg/Universal/Acpi/AcpiTableDxe/AcpiTableDxe.inf
+  INF Exynos8895Pkg/Drivers/AcpiPlatformDxe/AcpiPlatformDxe.inf
+
+  INF ArmPkg/Drivers/ArmGicDxe/ArmGicV2Dxe.inf
+  INF ArmPkg/Drivers/TimerDxe/TimerDxe.inf
+  INF MdeModulePkg/Universal/WatchdogTimerDxe/WatchdogTimer.inf
+
+  #
+  # Console
+  #
+  # Unicode Collation 2, which the Shell's ShellCommandLib constructor requires.
+  INF MdeModulePkg/Universal/Disk/UnicodeCollation/EnglishDxe/EnglishDxe.inf
+
+  INF MdeModulePkg/Universal/Console/ConPlatformDxe/ConPlatformDxe.inf
+  INF MdeModulePkg/Universal/Console/ConSplitterDxe/ConSplitterDxe.inf
+  INF MdeModulePkg/Universal/Console/GraphicsConsoleDxe/GraphicsConsoleDxe.inf
+  INF MdeModulePkg/Universal/Console/TerminalDxe/TerminalDxe.inf
+!if $(SILENT_BRINGUP) == FALSE
+  INF MdeModulePkg/Universal/SerialDxe/SerialDxe.inf
+!endif
+
+  #
+  # Display
+  #
+  INF Exynos8895Pkg/Drivers/SimpleFbDxe/SimpleFbDxe.inf
+
+  #
+  # Input
+  #
+  INF Exynos8895Pkg/Drivers/GpioKeysDxe/GpioKeysDxe.inf
+
+  #
+  # USB: the platform switch to host mode, then edk2's own stack on top
+  #
+  INF Exynos8895Pkg/Drivers/Dwc3HostDxe/Dwc3HostDxe.inf
+  INF MdeModulePkg/Bus/Pci/NonDiscoverablePciDeviceDxe/NonDiscoverablePciDeviceDxe.inf
+  INF MdeModulePkg/Bus/Pci/XhciDxe/XhciDxe.inf
+  INF MdeModulePkg/Bus/Usb/UsbBusDxe/UsbBusDxe.inf
+  INF MdeModulePkg/Bus/Usb/UsbKbDxe/UsbKbDxe.inf
+  INF MdeModulePkg/Bus/Usb/UsbMassStorageDxe/UsbMassStorageDxe.inf
+  INF MdeModulePkg/Universal/Disk/DiskIoDxe/DiskIoDxe.inf
+  INF MdeModulePkg/Universal/Disk/PartitionDxe/PartitionDxe.inf
+  INF FatPkg/EnhancedFatDxe/Fat.inf
+
+  #
+  # UEFI Shell
+  #
+  INF ShellPkg/Application/Shell/Shell.inf
+
+  #
+  # Windows ARM64 boot manager, carried as a read-only FAT disk.
+  #
+  # Built by Tools/mkwinbootfat.py. Contains boot manager resources and BCD;
+  # it does not contain boot.wim or a complete Windows installation. The GUID
+  # is shared with EmbeddedDiskDxe.c.
+  #
+  INF Exynos8895Pkg/Drivers/EmbeddedDiskDxe/EmbeddedDiskDxe.inf
+  INF Exynos8895Pkg/Drivers/UfsDxe/UfsDxe.inf
+
+!if $(EMBED_WINDOWS_BOOT) == 1
+  # Compressed, so the volume carries only the compressed form and the one
+  # full-size copy is the buffer the driver decompresses into.
+  FILE FREEFORM = 6b4a753f-c02a-4c93-8544-4082a0e80517 {
+    SECTION COMPRESS PI_STD {
+      SECTION RAW = Exynos8895Pkg/WinBoot/WinBootGpt.sparse
+    }
+  }
+!endif
+
+  #
+  # BDS
+  #
+  INF MdeModulePkg/Universal/DevicePathDxe/DevicePathDxe.inf
+  INF MdeModulePkg/Universal/DisplayEngineDxe/DisplayEngineDxe.inf
+  INF MdeModulePkg/Universal/SetupBrowserDxe/SetupBrowserDxe.inf
+  INF MdeModulePkg/Universal/DriverHealthManagerDxe/DriverHealthManagerDxe.inf
+  INF MdeModulePkg/Universal/BdsDxe/BdsDxe.inf
+  INF MdeModulePkg/Application/UiApp/UiApp.inf
+  INF MdeModulePkg/Logo/LogoDxe.inf
+
+[FV.FVMAIN_COMPACT]
+FvAlignment        = 16
+ERASE_POLARITY     = 1
+MEMORY_MAPPED      = TRUE
+STICKY_WRITE       = TRUE
+LOCK_CAP           = TRUE
+LOCK_STATUS        = TRUE
+WRITE_DISABLED_CAP = TRUE
+WRITE_ENABLED_CAP  = TRUE
+WRITE_STATUS       = TRUE
+WRITE_LOCK_CAP     = TRUE
+WRITE_LOCK_STATUS  = TRUE
+READ_DISABLED_CAP  = TRUE
+READ_ENABLED_CAP   = TRUE
+READ_STATUS        = TRUE
+READ_LOCK_CAP      = TRUE
+READ_LOCK_STATUS   = TRUE
+
+  INF ArmPlatformPkg/PeilessSec/PeilessSec.inf
+
+  FILE FV_IMAGE = 9E21FD93-9C72-4c15-8C4B-E77F1DB2D792 {
+    SECTION GUIDED EE4E5898-3914-4259-9D6E-DC7BD79403CF PROCESSING_REQUIRED = TRUE {
+      SECTION FV_IMAGE = FVMAIN
+    }
+  }
+
+!include ArmVirtPkg/ArmVirtRules.fdf.inc

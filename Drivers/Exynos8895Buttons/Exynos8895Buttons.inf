@@ -1,0 +1,52 @@
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = HIDClass
+ClassGuid   = {745a17a0-74d3-11d0-b6fe-00a0c90f57da}
+Provider    = %ManufacturerName%
+CatalogFile = Exynos8895Buttons.cat
+DriverVer   = 12/10/2026,1.0.0.3
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 12
+
+[SourceDisksNames]
+1 = %DiskName%,,,
+
+[SourceDisksFiles]
+Exynos8895Buttons.sys = 1
+
+[Manufacturer]
+%ManufacturerName% = Exynos8895,NTARM64
+
+[Exynos8895.NTARM64]
+%DeviceDesc% = Buttons_Inst,ACPI\EXYN889A
+
+[Buttons_Inst.NT]
+CopyFiles = Buttons_CopyFiles
+
+[Buttons_CopyFiles]
+Exynos8895Buttons.sys,,,2
+
+[Buttons_Inst.NT.HW]
+AddReg = Buttons_HW_AddReg
+
+[Buttons_HW_AddReg]
+HKR,,"EnhancedPowerManagementEnabled",0x00010001,1
+
+[Buttons_Inst.NT.Services]
+AddService = Exynos8895Buttons,0x00000002,Buttons_Service_Inst
+
+[Buttons_Service_Inst]
+DisplayName    = %ServiceDesc%
+ServiceType    = 1
+StartType      = 3
+ErrorControl   = 1
+ServiceBinary  = %12%\Exynos8895Buttons.sys
+LoadOrderGroup = Extended Base
+
+[Strings]
+ManufacturerName = "UEFI-8895"
+DiskName         = "Exynos 8895 Buttons Driver Package"
+DeviceDesc       = "Galaxy S8 Hardware Buttons (GPIO)"
+ServiceDesc      = "Galaxy S8 Hardware Buttons HID Minidriver"

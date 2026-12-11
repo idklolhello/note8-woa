@@ -1,0 +1,48 @@
+## @file
+#  Package declaration for Samsung Exynos 8895 (Galaxy S8 / S8+, dreamlte).
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  DEC_SPECIFICATION = 0x00010005
+  PACKAGE_NAME      = Exynos8895Pkg
+  PACKAGE_GUID      = af205dd7-fcb1-4c83-91bb-81e2d0a5f4fa
+  PACKAGE_VERSION   = 0.1
+
+[Includes]
+  Include
+
+[LibraryClasses]
+  ## Polled master transfers on a Samsung high-speed I2C block.
+  ExynosI2cLib|Include/Library/ExynosI2cLib.h
+
+[Guids]
+  gExynos8895TokenSpaceGuid = { 0x7dbd2181, 0x9bc0, 0x4ed3, { 0x94, 0xe0, 0xdf, 0x69, 0x58, 0x8e, 0xcf, 0xd5 } }
+
+[PcdsFixedAtBuild]
+  ## Base address of the framebuffer sboot leaves painted and scanning out.
+  #  0 means "not known yet" and SimpleFbDxe will refuse to install a GOP
+  #  rather than scribble over random DRAM. See Docs/Framebuffer.md for how to
+  #  obtain the real value for a given firmware revision.
+  gExynos8895TokenSpaceGuid.PcdFrameBufferBase|0x0|UINT64|0x00000001
+
+  ## Panel geometry. Defaults match s6e3ha6_dream1 (dreamlte), taken from
+  #  exynos8895-display-lcd.dtsi.
+  gExynos8895TokenSpaceGuid.PcdFrameBufferWidth|1440|UINT32|0x00000002
+  gExynos8895TokenSpaceGuid.PcdFrameBufferHeight|2960|UINT32|0x00000003
+
+  ## Bytes per scanline. 0 means "width * 4", i.e. no padding.
+  gExynos8895TokenSpaceGuid.PcdFrameBufferStride|0|UINT32|0x00000004
+
+  ## How many panel pixels across one console pixel is drawn as.
+  #
+  #  The panel is 1440x2960 and the graphics console draws 8x19 glyphs, which
+  #  at 1:1 is 180x155 characters a third of a millimetre wide - too small to
+  #  read on a phone in the hand. At 2 the console is 720x1480, i.e. 90x77
+  #  characters of a comfortable size, and the whole panel is still painted.
+  #
+  #  1 turns it off and reports the panel exactly as it is, which is what a
+  #  boot loader handing the framebuffer to an OS would want. Anything that
+  #  would leave less than 640x475 for the console is reduced until it fits.
+  gExynos8895TokenSpaceGuid.PcdDisplayZoom|2|UINT32|0x00000005

@@ -1,0 +1,55 @@
+## @file
+#  The smallest set of ACPI tables Windows will look at.
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION    = 1.30
+  BASE_NAME      = AcpiPlatformDxe
+  FILE_GUID      = 921fd187-d3e8-45d1-8563-9479c13c2b9c
+  MODULE_TYPE    = DXE_DRIVER
+  VERSION_STRING = 1.0
+  ENTRY_POINT    = AcpiPlatformDxeInitialize
+
+[Sources]
+  AcpiPlatformDxe.c
+  SecondaryPark.S
+  Dsdt.h
+  AcpiValidation.h
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  ArmPkg/ArmPkg.dec
+  Exynos8895Pkg/Exynos8895Pkg.dec
+
+[LibraryClasses]
+  ArmLib
+  ArmSmcLib
+  CacheMaintenanceLib
+  DxeServicesTableLib
+  BaseMemoryLib
+  DebugLib
+  IoLib
+  PcdLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+
+[Protocols]
+  gEfiAcpiTableProtocolGuid  ## CONSUMES
+
+[Guids]
+  gEfiAcpi20TableGuid  ## CONSUMES
+
+[FixedPcd]
+  gArmTokenSpaceGuid.PcdArmPrimaryCore
+  # The same interrupt numbers the timer driver is given, so the description
+  # and the driver cannot drift apart.
+  gArmTokenSpaceGuid.PcdArmArchTimerSecIntrNum
+  gArmTokenSpaceGuid.PcdArmArchTimerIntrNum
+  gArmTokenSpaceGuid.PcdArmArchTimerVirtIntrNum
+  gArmTokenSpaceGuid.PcdArmArchTimerHypIntrNum
+
+[Depex]
+  gEfiAcpiTableProtocolGuid

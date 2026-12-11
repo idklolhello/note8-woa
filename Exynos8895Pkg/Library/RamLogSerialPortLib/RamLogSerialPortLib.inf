@@ -1,0 +1,26 @@
+## @file
+#  SerialPortLib that writes the firmware log into the pstore/ramoops region,
+#  so it survives a reboot and can be read with
+#  "adb shell cat /sys/fs/pstore/pmsg-ramoops-0".
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION    = 1.30
+  BASE_NAME      = RamLogSerialPortLib
+  FILE_GUID      = 6e2ab5c1-9a3f-4d5e-8c17-2b40f9d7e611
+  MODULE_TYPE    = BASE
+  VERSION_STRING = 1.0
+  LIBRARY_CLASS  = SerialPortLib
+
+[Sources]
+  ResetLogLimit.h
+  RamLogSerialPortLib.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  Exynos8895Pkg/Exynos8895Pkg.dec
+
+[LibraryClasses]
+  CacheMaintenanceLib

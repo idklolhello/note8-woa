@@ -1,0 +1,42 @@
+## @file
+#  Ventoy's EFI partition, carried in the firmware volume and presented as a
+#  disk.
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION    = 1.30
+  BASE_NAME      = EmbeddedDiskDxe
+  FILE_GUID      = 291a74a7-14cc-4812-a606-2e1e44601523
+  MODULE_TYPE    = DXE_DRIVER
+  VERSION_STRING = 1.0
+  ENTRY_POINT    = EmbeddedDiskDxeInitialize
+
+[Sources]
+  EmbeddedDiskDxe.c
+  SparseDisk.h
+  RamStageDisk.h
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  Exynos8895Pkg/Exynos8895Pkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  DxeServicesLib
+  DxeServicesTableLib
+  MemoryAllocationLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+
+[Protocols]
+  gEfiCpuArchProtocolGuid    ## CONSUMES
+  gEfiBlockIoProtocolGuid     ## PRODUCES
+  gEfiDevicePathProtocolGuid  ## PRODUCES
+
+[Depex]
+  gEfiCpuArchProtocolGuid

@@ -1,0 +1,24 @@
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = SmbiosPlatformDxe
+  FILE_GUID = 6a6fe693-02b4-4ec3-a3d4-77bc557a0c3d
+  MODULE_TYPE = DXE_DRIVER
+  VERSION_STRING = 1.0
+  ENTRY_POINT = SmbiosPlatformInitialize
+[Sources]
+  SmbiosPlatformDxe.c
+[Packages]
+  MdePkg/MdePkg.dec
+  ArmPkg/ArmPkg.dec
+  Exynos8895Pkg/Exynos8895Pkg.dec
+[LibraryClasses]
+  ArmLib
+  BaseMemoryLib
+  DebugLib
+  MemoryAllocationLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+[Protocols]
+  gEfiSmbiosProtocolGuid ## CONSUMES
+[Depex]
+  gEfiSmbiosProtocolGuid

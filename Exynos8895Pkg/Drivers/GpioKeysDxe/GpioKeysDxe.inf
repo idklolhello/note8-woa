@@ -1,0 +1,48 @@
+## @file
+#  The volume, power and Bixby keys as the console keyboard on Exynos 8895.
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION    = 1.30
+  BASE_NAME      = GpioKeysDxe
+  FILE_GUID      = ff639ba3-c809-4ecd-8154-db9bddb59b50
+  MODULE_TYPE    = DXE_DRIVER
+  VERSION_STRING = 1.0
+  ENTRY_POINT    = GpioKeysDxeInitialize
+
+[Sources]
+  GpioKeysDxe.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  Exynos8895Pkg/Exynos8895Pkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  IoLib
+  MemoryAllocationLib
+  UefiBootManagerLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+  UefiLib
+
+[Protocols]
+  gEfiSimpleTextInProtocolGuid       ## PRODUCES
+  gEfiSimpleTextInputExProtocolGuid  ## PRODUCES
+  gEfiDevicePathProtocolGuid         ## PRODUCES
+
+[Depex]
+  #
+  # Same reason as SimpleFbDxe: the driver names itself in the ConIn variable,
+  # and a write that happens before VariableRuntimeDxe exists goes nowhere - the
+  # keyboard would then be installed, polled, and never connected to a console.
+  #
+  # The timer is what the poll runs on. It is dispatched long before BDS either
+  # way, so waiting for both costs nothing.
+  #
+  gEfiVariableWriteArchProtocolGuid AND gEfiTimerArchProtocolGuid

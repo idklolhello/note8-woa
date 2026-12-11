@@ -1,0 +1,14 @@
+* text=auto
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.inf text eol=crlf
+*.sh text eol=lf
+*.md text
+*.asl text
+*.c text
+*.h text
+*.py text
+*.dt binary
+*.png binary
+*.bin binary

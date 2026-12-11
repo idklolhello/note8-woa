@@ -1,0 +1,68 @@
+[Version]
+Signature="$WINDOWS NT$"
+Class=SCSIAdapter
+ClassGuid={4D36E97B-E325-11CE-BFC1-08002BE10318}
+Provider=%ProviderName%
+DriverVer=10/21/2026,0.1.0.0
+CatalogFile=Exynos8895Ufs.cat
+PnpLockdown=1
+
+[Manufacturer]
+%ManufacturerName%=Models,NTARM64.10.0...19041
+
+[Models.NTARM64.10.0...19041]
+%DeviceDesc%=Exynos8895Ufs_Install,ACPI\EXYN8895
+
+[ControlFlags]
+ExcludeFromSelect=*
+
+[Exynos8895Ufs_Install.NT]
+CopyFiles=DriverCopy
+
+[Exynos8895Ufs_Install.NT.Services]
+AddService=Exynos8895Ufs,%SPSVCINST_ASSOCSERVICE%,Exynos8895Ufs_Service,Miniport_EventLog
+
+[Exynos8895Ufs_Service]
+DisplayName=%ServiceDesc%
+ServiceType=%SERVICE_KERNEL_DRIVER%
+StartType=3
+ErrorControl=%SERVICE_ERROR_NORMAL%
+ServiceBinary=%13%\Exynos8895Ufs.sys
+LoadOrderGroup=SCSI Miniport
+AddReg=BusTypeScsi
+
+[DriverCopy]
+Exynos8895Ufs.sys
+
+[SourceDisksNames]
+1=%DiskDesc%,,,
+
+[SourceDisksFiles]
+Exynos8895Ufs.sys=1
+
+[DestinationDirs]
+DefaultDestDir=13
+DriverCopy=13
+
+[BusTypeScsi]
+HKR,"Parameters","BusType",%REG_DWORD%,1
+
+[Miniport_EventLog]
+AddReg=Miniport_EventLog_AddReg
+
+[Miniport_EventLog_AddReg]
+HKR,,EventMessageFile,%REG_EXPAND_SZ%,"%%SystemRoot%%\System32\IoLogMsg.dll"
+HKR,,TypesSupported,%REG_DWORD%,7
+
+[Strings]
+ProviderName="Galaxy S8 Windows Bring-up"
+ManufacturerName="Samsung Electronics"
+DeviceDesc="Samsung Exynos8895 UFS Host Controller (Read-Only)"
+ServiceDesc="Samsung Exynos8895 UFS Read-Only Storport Miniport"
+DiskDesc="Samsung Exynos8895 UFS Driver Installation Disk"
+SPSVCINST_ASSOCSERVICE=0x00000002
+SERVICE_KERNEL_DRIVER=1
+SERVICE_BOOT_START=0
+SERVICE_ERROR_NORMAL=1
+REG_EXPAND_SZ=0x00020000
+REG_DWORD=0x00010001

@@ -1,0 +1,23 @@
+## @file
+#  SerialPortLib for the Exynos 8895 debug UART.
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION    = 1.30
+  BASE_NAME      = Exynos8895SerialPortLib
+  FILE_GUID      = 23bc09a6-527a-454e-92de-a6302c22c45d
+  MODULE_TYPE    = BASE
+  VERSION_STRING = 1.0
+  LIBRARY_CLASS  = SerialPortLib
+
+[Sources]
+  Exynos8895SerialPortLib.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  Exynos8895Pkg/Exynos8895Pkg.dec
+
+[LibraryClasses]
+  IoLib

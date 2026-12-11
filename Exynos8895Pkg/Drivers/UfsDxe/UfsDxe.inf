@@ -1,0 +1,43 @@
+## @file
+#  Read-only UEFI BlockIo driver for Samsung Exynos 8895 UFS (LUN 0).
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION    = 1.30
+  BASE_NAME      = UfsDxe
+  FILE_GUID      = 7e4a9b20-6f3c-4d8a-91c2-5b8e3041a89f
+  MODULE_TYPE    = DXE_DRIVER
+  VERSION_STRING = 1.0
+  ENTRY_POINT    = UfsDxeInitialize
+
+[Sources]
+  UfsDxe.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  UefiCpuPkg/UefiCpuPkg.dec
+  Exynos8895Pkg/Exynos8895Pkg.dec
+
+[LibraryClasses]
+  ArmLib
+  ArmMmuLib
+  BaseLib
+  BaseMemoryLib
+  CacheMaintenanceLib
+  DebugLib
+  DxeServicesTableLib
+  IoLib
+  MemoryAllocationLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+
+[Protocols]
+  gEfiCpuArchProtocolGuid    ## CONSUMES
+  gEfiBlockIoProtocolGuid     ## PRODUCES
+  gEfiDevicePathProtocolGuid  ## PRODUCES
+
+[Depex]
+  gEfiCpuArchProtocolGuid

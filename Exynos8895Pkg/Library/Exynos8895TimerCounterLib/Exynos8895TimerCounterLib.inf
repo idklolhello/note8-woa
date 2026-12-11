@@ -1,0 +1,28 @@
+## @file
+#  ArmGenericTimerCounterLib for Exynos 8895.
+#
+#  The physical timer, with the frequency taken from the device tree because
+#  sboot leaves CNTFRQ_EL0 reading zero and EL1 cannot write it.
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION    = 1.30
+  BASE_NAME      = Exynos8895TimerCounterLib
+  FILE_GUID      = f1c8e40a-5b76-4a92-9d3e-7c0184be2f55
+  MODULE_TYPE    = BASE
+  VERSION_STRING = 1.0
+  LIBRARY_CLASS  = ArmGenericTimerCounterLib
+
+[Sources]
+  Exynos8895TimerCounterLib.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  ArmPkg/ArmPkg.dec
+  Exynos8895Pkg/Exynos8895Pkg.dec
+
+[LibraryClasses]
+  ArmLib
+  BaseLib

@@ -1,0 +1,46 @@
+## @file
+#  The Exynos 8895 USB controller, switched from device to host mode and handed
+#  to the stock edk2 xHCI stack.
+#
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION    = 1.30
+  BASE_NAME      = Dwc3HostDxe
+  FILE_GUID      = 01376ce2-e327-49d4-8b66-e6283293e5ac
+  MODULE_TYPE    = DXE_DRIVER
+  VERSION_STRING = 1.0
+  ENTRY_POINT    = Dwc3HostDxeInitialize
+
+[Sources]
+  Dwc3HostDxe.c
+  UsbTypecPolicy.h
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  Exynos8895Pkg/Exynos8895Pkg.dec
+
+[LibraryClasses]
+  DebugLib
+  ExynosI2cLib
+  IoLib
+  MemoryAllocationLib
+  PrintLib
+  UefiLib
+  NonDiscoverableDeviceRegistrationLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+
+[Protocols]
+  gEfiSimpleFileSystemProtocolGuid
+
+[Guids]
+  gEfiFileInfoGuid
+
+[Depex]
+  #
+  # gBS->Stall is used to time the PHY reset, and that is the metronome.
+  #
+  gEfiMetronomeArchProtocolGuid

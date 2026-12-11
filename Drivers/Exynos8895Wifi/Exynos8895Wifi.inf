@@ -1,0 +1,67 @@
+[Version]
+Signature = "$WINDOWS NT$"
+Class = Net
+ClassGuid = {4d36e972-e325-11ce-bfc1-08002be10318}
+Provider = %Provider%
+CatalogFile = Exynos8895Wifi.cat
+DriverVer = 11/29/2026,0.1.0.0
+PnpLockdown = 1
+
+[Manufacturer]
+%Provider% = Models,NTarm64.10.0...22621
+
+[Models.NTarm64.10.0...22621]
+%Device% = WifiInstall,ACPI\EXYN8897
+
+[WifiInstall.NT]
+Characteristics = 0x84
+BusType = 0
+*IfType = 71
+*MediaType = 16
+*PhysicalMediaType = 9
+CopyFiles = DriverFiles
+AddReg = NetworkSettings
+
+[WifiInstall.NT.Services]
+AddService = Exynos8895Wifi,0x2,DriverService
+
+[DriverService]
+DisplayName = %Device%
+ServiceType = 1
+StartType = 3
+ErrorControl = 1
+ServiceBinary = %13%\Exynos8895Wifi.sys
+
+[WifiInstall.NT.Wdf]
+KmdfService = Exynos8895Wifi,KmdfSettings
+
+[KmdfSettings]
+KmdfLibraryVersion = 1.33
+
+[NetworkSettings]
+HKR,Ndi,Service,0,"Exynos8895Wifi"
+HKR,Ndi\Interfaces,UpperRange,0,"ndis5"
+HKR,Ndi\Interfaces,LowerRange,0,"wlan,ethernet"
+HKR,NetworkInterface,*IfConnectorPresent,0x00010001,1
+HKR,NetworkInterface,*ConnectionType,0x00010001,1
+HKR,NetworkInterface,*DirectionType,0x00010001,0
+HKR,NetworkInterface,*AccessType,0x00010001,2
+HKR,NetworkInterface,*HardwareLoopback,0x00010001,0
+HKR,,NumberOfNetworkInterfaces,0x00010001,1
+
+[DestinationDirs]
+DriverFiles = 13
+
+[DriverFiles]
+Exynos8895Wifi.sys
+
+[SourceDisksNames]
+1 = %Disk%
+
+[SourceDisksFiles]
+Exynos8895Wifi.sys = 1
+
+[Strings]
+Provider = "Exynos 8895 Project"
+Device = "Broadcom BCM4361 (Exynos 8895 development driver)"
+Disk = "Exynos 8895 Wi-Fi driver"
