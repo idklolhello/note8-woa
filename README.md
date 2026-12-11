@@ -67,15 +67,31 @@ Start with [Docs/INSTALL.ru.md](Docs/INSTALL.ru.md) (or the English
 the GPT layout, the FAT `WIN_DATA` partition that carries WinPE, and the
 offline WinPE passes used to stage drivers.
 
-`Install/` contains the helper scripts. They only touch the phone after an
+A one-command installer is in [Install/README.md](Install/README.md):
+
+```powershell
+.\Install\install-windows.ps1 -Iso D:\win11arm64.iso -Yes
+```
+
+It backs up the phone, rebuilds the GPT (optional, erases Android), builds a
+WinPE with the UFS driver from your ISO, writes the media to `WIN_DATA`,
+flashes the UEFI image to `BOOT`, and reboots into an unattended install.
+
+`Install/` also contains smaller helpers. They only touch the phone after an
 explicit `-Yes` / confirmation, and they always verify the device codename
 and the partition node first.
+
+`prebuilt/` holds the UEFI image, the WinPE BCD store and the driver packages
+signed with the project's test certificate, so the installer works without
+building EDK2 or the WDK toolchain. Only public build outputs are there; the
+private signing key is not.
 
 ## Not in the repository
 
 Deliberately excluded, because they are either copyrighted or sensitive:
 
 - Windows images (`install.esd`, `install.wim`, `boot.wim`) and WinPE media;
+- the Mali UMD libraries taken from Samsung firmware;
 - the Windows SDK/WDK NuGet tree;
 - the driver test-signing **private key** (`*.pfx`, `*.p12`);
 - Samsung/Broadcom firmware blobs taken from the phone

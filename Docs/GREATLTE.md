@@ -153,6 +153,13 @@ Before testing: turn transparency off and set
 
 ## 7. Installation and offline WinPE passes
 
+`Install/install-windows.ps1` automates a full install from a Windows 11 ARM64
+ISO: it backs up the phone, optionally rebuilds the GPT, builds WinPE with the
+UFS driver, puts the media on `WIN_DATA`, flashes `prebuilt/boot-greatlte.img`
+to `BOOT` and reboots. See [../Install/README.md](../Install/README.md).
+
+Everything below is the manual mechanism that the script follows.
+
 USB does not work inside Windows, so offline-image changes are made from WinPE,
 not from the running OS.
 
@@ -168,7 +175,9 @@ Pass recipe:
 Non-obvious rules:
 
 - offline hives use `ControlSet001`, never `CurrentControlSet`;
-- in WinPE `ESP` is `A:`, `WIN` is `Y:`, `WIN_DATA` is `W:`;
+- in WinPE `ESP` is `A:`, `WIN` is `Y:`, `WIN_DATA` is `W:` **on the reference
+  layout**; after a repartition the letters move, so the install scripts assign
+  `Y:` with `diskpart` instead of trusting them;
 - `.cmd` files must be CRLF or labels/`goto` break;
 - test-signed drivers need `testsigning on` + `nointegritychecks on` in every
   BCD and the certificate in `Root` and `TrustedPublisher` of every offline

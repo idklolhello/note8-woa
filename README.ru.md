@@ -65,15 +65,30 @@ EDK2_DIR=/c/edk2 PACKAGES_PATH_OVERRIDE="@workspace" ./build.sh -D PLATFORM_GREA
 [Docs/GREATLTE.ru.md](Docs/GREATLTE.ru.md) — там отличия Note8: разметка GPT,
 FAT-раздел `WIN_DATA` с WinPE и офлайн-проходы WinPE для драйверов.
 
-В `Install/` лежат скрипты для ПК. Они пишут на телефон только после явного
+Установщик одной командой описан в [Install/README.md](Install/README.md):
+
+```powershell
+.\Install\install-windows.ps1 -Iso D:\win11arm64.iso -Yes
+```
+
+Он делает бэкап телефона, при желании пересобирает GPT (стирает Android),
+собирает WinPE с UFS-драйвером из твоего ISO, кладёт медиа на `WIN_DATA`,
+прошивает UEFI в `BOOT` и перезагружает в автоматическую установку.
+
+В `Install/` есть и отдельные скрипты. Они пишут на телефон только после явного
 `-Yes` / подтверждения и всегда сначала проверяют кодовое имя устройства
 и раздел.
+
+В `prebuilt/` лежат образ UEFI, BCD для WinPE и пакеты драйверов, подписанные
+тестовым сертификатом проекта, — установщик работает без сборки EDK2 и WDK.
+Там только публичные результаты сборки, приватного ключа нет.
 
 ## Чего в репозитории нет
 
 Специально исключено — авторские права или секреты:
 
 - образы Windows (`install.esd`, `install.wim`, `boot.wim`) и WinPE;
+- библиотеки Mali UMD из прошивки Samsung;
 - дерево Windows SDK/WDK из NuGet;
 - **приватный ключ** тестовой подписи драйверов (`*.pfx`, `*.p12`);
 - прошивки Samsung/Broadcom из телефона (`/vendor/firmware`, прошивка S Pen);
