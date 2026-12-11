@@ -28,12 +28,15 @@ if ($Restore) { $Image = Join-Path $BackupDir "BOOT.img" }
 function Find-Adb {
     $candidates = @(
         "adb",
+        "$env:USERPROFILE\adb\adb.exe",
         "$env:USERPROFILE\Desktop\platform-tools\adb.exe",
         "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe",
         "$env:USERPROFILE\AppData\Local\Android\Sdk\platform-tools\adb.exe"
     )
     foreach ($c in $candidates) {
-        $cmd = Get-Command $c -ErrorAction SilentlyContinue
+        # -CommandType Application matters: this script defines a function named
+        # Adb, and a bare name lookup would return that function instead.
+        $cmd = Get-Command $c -CommandType Application -ErrorAction SilentlyContinue
         if ($cmd) { return $cmd.Source }
         if (Test-Path $c) { return $c }
     }
@@ -41,8 +44,20 @@ function Find-Adb {
 }
 
 function Adb([string[]]$Arguments) {
+    # Native tools like dd report progress on stderr, which Windows PowerShell
+    # turns into error records; with ErrorActionPreference=Stop that would abort
+    # a command that actually succeeded. Judge by the exit code instead.
+    $ErrorActionPreference = "Continue"
     $out = & $script:adb @Arguments 2>&1
     if ($LASTEXITCODE -ne 0) { throw "adb $($Arguments -join ' ') failed: $out" }
+    return ($out -join "`n").Trim()
+}
+
+# Same, but a non-zero exit is just "not there" - used for probing paths.
+function Try-Adb([string[]]$Arguments) {
+    $ErrorActionPreference = "Continue"
+    $out = & $script:adb @Arguments 2>&1
+    if ($LASTEXITCODE -ne 0) { return $null }
     return ($out -join "`n").Trim()
 }
 
@@ -58,8 +73,17 @@ if ($devices -notmatch "recovery") {
 
 $code = Adb @("shell", "getprop ro.product.device")
 $model = Adb @("shell", "getprop ro.product.model")
-$boot = Adb @("shell", "readlink -f /dev/block/by-name/BOOT")
-if (-not $boot) { $boot = Adb @("shell", "readlink -f /dev/block/platform/11120000.ufs/by-name/BOOT") }
+# TWRP builds disagree on where by-name lives: /dev/block/by-name on most, but
+# /dev/block/bootdevice/by-name on Samsung. Probe instead of assuming.
+$boot = $null
+foreach ($candidate in @(
+    "/dev/block/by-name/BOOT",
+    "/dev/block/bootdevice/by-name/BOOT",
+    "/dev/block/platform/11120000.ufs/by-name/BOOT"
+)) {
+    $boot = Try-Adb @("shell", "readlink -f $candidate")
+    if ($boot) { break }
+}
 
 if ($code -ne "greatlte") {
     Write-Host "Wrong device: ro.product.device='$code', expected greatlte. Nothing was written." -ForegroundColor Red
@@ -89,8 +113,12 @@ if (-not $Restore -and -not $NoBackup) {
     foreach ($p in @("BOOT", "EFS", "RECOVERY")) {
         $dst = Join-Path $BackupDir "$p.img"
         if (Test-Path $dst) { Write-Host "backup exists: $dst" -ForegroundColor DarkGray; continue }
-        $node = Adb @("shell", "readlink -f /dev/block/by-name/$p")
-        if (-not $node) { Write-Host "WARN: no /dev/block/by-name/$p, skipping backup" -ForegroundColor Yellow; continue }
+        $node = $null
+        foreach ($candidate in @("/dev/block/by-name/$p", "/dev/block/bootdevice/by-name/$p")) {
+            $node = Try-Adb @("shell", "readlink -f $candidate")
+            if ($node) { break }
+        }
+        if (-not $node) { Write-Host "WARN: cannot resolve $p, skipping backup" -ForegroundColor Yellow; continue }
         Write-Host "backing up $p ..." -ForegroundColor Cyan
         Adb @("shell", "dd if=$node of=/tmp/$p.img bs=1M; sync") | Out-Null
         & $adb pull "/tmp/$p.img" $dst | Out-Null
