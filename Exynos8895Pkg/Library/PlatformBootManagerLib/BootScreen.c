@@ -194,6 +194,8 @@ DrawScreen (
 #else
   DrawText (Screen, L"Galaxy S8 (dreamlte)", X, Y + 41 * Unit, Unit, mMuted);
 #endif
+  DrawText (Screen, L"by idklolhello", X + (CHOICE_WIDTH - 100) * Unit,
+            Y + 41 * Unit, Unit, mAccent);
 
   if (Confirmed) {
     DrawChoice (Screen, X, Y + 68 * Unit, Selected, TRUE, TRUE);
