@@ -1,0 +1,54 @@
+# Notices and third-party terms
+
+This repository is the **greatlte (Samsung Galaxy Note8, Exynos 8895)** port of
+**Sexynos-WOA**, which in turn builds on TianoCore **EDK2**. The port work
+here — the greatlte board support, the Windows drivers (`Drivers/`), the ACPI
+tables, the install scripts and the documentation — is:
+
+    Copyright (c) 2026 idklolhello
+    https://github.com/idklolhello/note8-woa
+    SPDX-License-Identifier: MIT
+
+## Upstream
+
+### Sexynos-WOA
+
+The original Exynos 8895 Windows-on-ARM project (dreamlte / Galaxy S8 target):
+`PLATFORM_GREATLTE=0` is that tree, unchanged in behaviour. See the upstream
+project for its authors and terms. The greatlte port keeps its structure,
+build system and driver model.
+
+### EDK2 (TianoCore)
+
+Files carrying `SPDX-License-Identifier: BSD-2-Clause-Patent` come from EDK2:
+
+    Copyright (c) 2004-2025, Intel Corporation and TianoCore contributors.
+    SPDX-License-Identifier: BSD-2-Clause-Patent
+
+The BSD-2-Clause-Patent text applies to those files, not the MIT text above.
+The two are compatible: BSD-2-Clause-Patent permits relicensing of derivative
+works, and this repository only adds code on top of it.
+
+## Firmware blobs
+
+The Wi-Fi driver embeds firmware (`fw.bin`), NVRAM and CLM taken from the
+phone's own `/vendor/firmware` (Broadcom BCM4361). Those blobs are **not**
+distributed here; they are read from the device at build time. The S Pen
+firmware is likewise not redistributed.
+
+The Mali UMD libraries (`maliumd_*.dll`) are Samsung's proprietary binaries and
+are not distributed here either.
+
+## Windows media
+
+No Windows images, WinPE media or setup binaries are distributed in this
+repository. `install-windows.ps1` builds its media from a Windows 11 ARM64 ISO
+that you supply.
+
+## Published binaries in `prebuilt/`
+
+`prebuilt/boot-greatlte.img` and `prebuilt/drivers/**` were built from this
+source tree and signed with the project's own test certificate
+(`note8-woa-code.cer`). They are covered by the MIT grant above. The matching
+private key is not published; test-signed binaries are not valid for Secure
+Boot or for redistribution as trusted drivers.

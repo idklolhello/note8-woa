@@ -2,7 +2,8 @@
 
 Windows 11 ARM64 на Samsung Galaxy Note8 (SM-N950F, Exynos 8895).
 Это дерево — **порт greatlte** проекта [Sexynos-WOA](https://github.com/Lumid-Off/Sexynos-WOA)
-(оригинал рассчитан на Galaxy S8 / `dreamlte`).
+(оригинал рассчитан на Galaxy S8 / `dreamlte`), автор порта —
+[idklolhello](https://github.com/idklolhello).
 
 [English](README.md) | **Русский**
 
@@ -103,3 +104,13 @@ FAT-раздел `WIN_DATA` с WinPE и офлайн-проходы WinPE для
 Основа — [Sexynos-WOA](https://github.com/Lumid-Off/Sexynos-WOA) (Lumid).
 Device tree и факты о железе — из открытых исходников ядра Samsung и прошивки
 телефона. Windows и Windows SDK/WDK — собственность Microsoft.
+
+## Лицензия
+
+MIT на работу по порту greatlte — см. [LICENSE](LICENSE). Файлы из EDK2
+сохраняют свои заголовки `BSD-2-Clause-Patent`; сторонняя прошивка и образы
+Windows не распространяются. Подробности — в [NOTICE](NOTICE).
+
+Если делаешь сборку на этом порте, оставляй копирайт: установленная Windows
+показывает `idklolhello` как OEM (`Параметры → Система → О системе`) — это и
+есть требуемая атрибуция.

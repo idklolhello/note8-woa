@@ -250,6 +250,7 @@ $startnet = @'
 echo.
 echo  ============================================
 echo   Sexynos-WOA WinPE - Galaxy Note8 greatlte
+echo   port by idklolhello
 echo  ============================================
 wpeinit
 echo  [1] loading the UFS driver

@@ -2,7 +2,8 @@
 
 Windows 11 ARM64 on the Samsung Galaxy Note8 (SM-N950F, Exynos 8895).
 This tree is a **greatlte port** of [Sexynos-WOA](https://github.com/Lumid-Off/Sexynos-WOA)
-(the original project targets the Galaxy S8 / `dreamlte`).
+(the original project targets the Galaxy S8 / `dreamlte`), maintained by
+[idklolhello](https://github.com/idklolhello).
 
 **English** | [Русский](README.ru.md)
 
@@ -107,3 +108,13 @@ value in this port comes from them.
 Based on [Sexynos-WOA](https://github.com/Lumid-Off/Sexynos-WOA) by Lumid.
 Device trees and hardware facts come from Samsung's released kernel sources and
 the phone's own firmware. Windows and the Windows SDK/WDK are Microsoft property.
+
+## License
+
+MIT for the greatlte port work — see [LICENSE](LICENSE). Files that come from
+EDK2 keep their `BSD-2-Clause-Patent` headers; third-party firmware and Windows
+media are not distributed. Details in [NOTICE](NOTICE).
+
+If you build on this port, keep the copyright notice: the installed Windows
+shows `idklolhello` as the OEM (`Settings → System → About`), and that is the
+intended attribution.

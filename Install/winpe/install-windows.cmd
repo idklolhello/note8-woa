@@ -28,6 +28,7 @@ if exist "%HERE%part.txt" set /p WIN_PART=<"%HERE%part.txt"
 
 echo ================================================== > "%LOG%"
 echo Sexynos-WOA greatlte install                        >> "%LOG%"
+echo port by idklolhello                               >> "%LOG%"
 date /t >> "%LOG%"
 time /t >> "%LOG%"
 echo booted from: %HERE% >> "%LOG%"
@@ -107,6 +108,13 @@ reg copy "HKLM\SOFTWARE\Microsoft\SystemCertificates\TrustedPublisher\Certificat
 reg query "HKLM\OFF\Microsoft\SystemCertificates\Root\Certificates\%THUMB%" >> "%LOG%" 2>&1
 reg add "HKLM\OFF\Microsoft\Windows\CurrentVersion\OOBE" /v BypassNRO /t REG_DWORD /d 1 /f >> "%LOG%" 2>&1
 reg add "HKLM\OFF\Microsoft\Windows\Dwm" /v OverlayTestMode /t REG_DWORD /d 5 /f >> "%LOG%" 2>&1
+
+rem Branding: the port shows up in Settings - System - About.
+reg add "HKLM\OFF\Microsoft\Windows\CurrentVersion\OEMInformation" /v Manufacturer /t REG_SZ /d "idklolhello" /f >> "%LOG%" 2>&1
+reg add "HKLM\OFF\Microsoft\Windows\CurrentVersion\OEMInformation" /v Model /t REG_SZ /d "Galaxy Note8 (greatlte) - Sexynos-WOA" /f >> "%LOG%" 2>&1
+reg add "HKLM\OFF\Microsoft\Windows\CurrentVersion\OEMInformation" /v SupportURL /t REG_SZ /d "https://github.com/idklolhello/note8-woa" /f >> "%LOG%" 2>&1
+reg add "HKLM\OFF\Microsoft\Windows NT\CurrentVersion" /v RegisteredOwner /t REG_SZ /d "idklolhello" /f >> "%LOG%" 2>&1
+reg add "HKLM\OFF\Microsoft\Windows NT\CurrentVersion" /v RegisteredOrganization /t REG_SZ /d "Sexynos-WOA" /f >> "%LOG%" 2>&1
 reg unload HKLM\OFF >> "%LOG%" 2>&1
 :nocert
 
