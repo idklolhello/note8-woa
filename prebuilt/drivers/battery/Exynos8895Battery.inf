@@ -1,0 +1,61 @@
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = Battery
+ClassGuid   = {72631e54-78a4-11d0-bcf7-00aa00b7b32a}
+Provider    = %ProviderString%
+DriverVer   = 12/10/2026,1.0.0.12
+CatalogFile = Exynos8895Battery.cat
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 13
+
+[SourceDisksNames]
+1 = %DiskDesc%,,,""
+
+[SourceDisksFiles]
+Exynos8895Battery.sys = 1,,
+
+[Manufacturer]
+%ManufacturerString% = Standard,NTarm64.10.0...16299
+
+[Standard.NTarm64.10.0...16299]
+%DeviceDesc% = Exynos8895Battery_Device, ACPI\EXYN88B0
+
+[Exynos8895Battery_Device.NT]
+CopyFiles = Exynos8895Battery_Device_Drivers
+Include   = battery.inf
+Needs     = Battery_Inst
+
+[Exynos8895Battery_Device.NT.HW]
+AddReg = Exynos8895Battery_Device.NT.AddReg
+
+[Exynos8895Battery_Device.NT.AddReg]
+HKR,,Security,,"D:P(A;;GA;;;AU)(A;;GA;;;S-1-15-2-1)"  ; simbatt: allow authenticated users and appcontainers
+
+[Exynos8895Battery_Device_Drivers]
+Exynos8895Battery.sys
+
+[Exynos8895Battery_Device.NT.Services]
+AddService = Exynos8895Battery,%SPSVCINST_ASSOCSERVICE%,Exynos8895Battery_Service_Inst
+
+[Exynos8895Battery_Service_Inst]
+DisplayName   = %ServiceDesc%
+ServiceType   = 1               ; SERVICE_KERNEL_DRIVER
+StartType     = 3               ; SERVICE_DEMAND_START
+ErrorControl  = 1               ; SERVICE_ERROR_NORMAL
+ServiceBinary = %13%\Exynos8895Battery.sys
+
+[Exynos8895Battery_Device.NT.Wdf]
+KmdfService = Exynos8895Battery,Exynos8895Battery_Wdf
+
+[Exynos8895Battery_Wdf]
+KmdfLibraryVersion = 1.33
+
+[Strings]
+SPSVCINST_ASSOCSERVICE = 0x00000002
+ProviderString         = "exynos-woa"
+ManufacturerString     = "Samsung Electronics Co."
+DiskDesc               = "Galaxy S8 Battery Installation Disk"
+DeviceDesc             = "Galaxy S8 Battery (MAX77865 fuel gauge)"
+ServiceDesc            = "Galaxy S8 Battery"

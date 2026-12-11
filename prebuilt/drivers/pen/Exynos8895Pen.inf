@@ -1,0 +1,56 @@
+;
+; Exynos 8895 Samsung W9018 (sec_epen) S-Pen digitizer HID Minidriver
+;
+
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = HIDClass
+ClassGuid   = {745a17a0-74d3-11d0-b6fe-00a0c90f57da}
+Provider    = %ManufacturerName%
+DriverVer   = 12/11/2026,1.0.0.4
+CatalogFile = Exynos8895Pen.cat
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 12
+
+[SourceDisksNames]
+1 = %DiskName%,,,
+
+[SourceDisksFiles]
+Exynos8895Pen.sys = 1
+
+[Manufacturer]
+%ManufacturerName% = Exynos8895,NTARM64
+
+[Exynos8895.NTARM64]
+%DeviceDesc% = Pen_Inst,ACPI\EXYN889B
+
+[Pen_Inst.NT]
+CopyFiles = Pen_CopyFiles
+
+[Pen_CopyFiles]
+Exynos8895Pen.sys,,,2
+
+[Pen_Inst.NT.HW]
+AddReg = Pen_HW_AddReg
+
+[Pen_HW_AddReg]
+HKR,,"EnhancedPowerManagementEnabled",0x00010001,1
+
+[Pen_Inst.NT.Services]
+AddService = Exynos8895Pen,0x00000002,Pen_Service_Inst
+
+[Pen_Service_Inst]
+DisplayName    = %ServiceDesc%
+ServiceType    = 1
+StartType      = 3
+ErrorControl   = 1
+ServiceBinary  = %12%\Exynos8895Pen.sys
+LoadOrderGroup = Extended Base
+
+[Strings]
+ManufacturerName = "UEFI-8895"
+DiskName         = "Exynos 8895 S-Pen Driver Package"
+DeviceDesc       = "Samsung W9018 S-Pen Digitizer (Exynos 8895)"
+ServiceDesc      = "Exynos 8895 S-Pen HID Minidriver"

@@ -22,8 +22,8 @@
 # WinPE media and is not shipped in this repository.
 
 param(
-    [string]$DriversDir = "$PSScriptRoot\drivers",
-    [string]$WinpeBcd = "$PSScriptRoot\bcd\BCD.winpe",
+    [string]$DriversDir = "$PSScriptRoot\..\prebuilt\drivers",
+    [string]$WinpeBcd = "$PSScriptRoot\..\prebuilt\bcd\BCD.winpe",
     [string]$WinpeScript = "$PSScriptRoot\winpe\install-drivers.cmd",
     [switch]$NoReboot,
     [switch]$Yes
@@ -105,6 +105,13 @@ $tmp = Join-Path $env:TEMP "install-drivers.cmd"
 $text = [System.IO.File]::ReadAllText($WinpeScript) -replace "`r`n", "`n" -replace "`n", "`r`n"
 [System.IO.File]::WriteAllText($tmp, $text, [System.Text.Encoding]::ASCII)
 & $adb push $tmp "/tmp/w/install.cmd" | Out-Null
+
+# The WinPE script needs the partition number of the Windows volume.
+$partIndex = Adb @("shell", "sgdisk -p /dev/block/sda | awk '`$NF==`"WIN`"{print `$1}'")
+if (-not $partIndex) { $partIndex = "23"; Write-Host "WARN: WIN partition not found in the GPT, assuming 23" -ForegroundColor Yellow }
+$partTmp = Join-Path $env:TEMP "part.txt"
+[System.IO.File]::WriteAllText($partTmp, $partIndex.Trim(), [System.Text.Encoding]::ASCII)
+& $adb push $partTmp "/tmp/w/part.txt" | Out-Null
 
 & $adb push $WinpeBcd "/tmp/w/EFI/Microsoft/Boot/BCD.winpe" | Out-Null
 Adb @("shell", "cp /tmp/w/EFI/Microsoft/Boot/BCD.winpe /tmp/w/EFI/Microsoft/Boot/BCD; sync") | Out-Null

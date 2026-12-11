@@ -20,3 +20,9 @@ __pycache__/
 /Install/backup/
 /backup/
 *.log
+
+# Published build outputs: the UEFI image, the WinPE boot store and the driver
+# packages signed with the project's test certificate. The private key
+# (note8-woa-code.pfx) is never committed.
+!/prebuilt/
+!/prebuilt/**

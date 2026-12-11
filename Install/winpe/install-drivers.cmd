@@ -22,8 +22,11 @@ if exist "%HERE%bak-pen\Microsoft\Boot\BCD" (
 if exist "%HERE%bak-pen\Microsoft\Boot\bootmgfw.efi" copy /y "%HERE%bak-pen\Microsoft\Boot\bootmgfw.efi" "%HERE%EFI\Microsoft\Boot\bootmgfw.efi" >> "%LOG%" 2>&1
 if exist "%HERE%bak-pen\Microsoft\Boot\BCD" echo BOOT_FILES_RESTORED >> "%LOG%"
 
+set WIN_PART=23
+if exist "%HERE%part.txt" set /p WIN_PART=<"%HERE%part.txt"
+
 > "%HERE%p23.txt" echo select disk 0
->> "%HERE%p23.txt" echo select partition 23
+>> "%HERE%p23.txt" echo select partition %WIN_PART%
 >> "%HERE%p23.txt" echo assign letter=Y
 >> "%HERE%p23.txt" echo exit
 diskpart /s "%HERE%p23.txt" >> "%LOG%" 2>&1
