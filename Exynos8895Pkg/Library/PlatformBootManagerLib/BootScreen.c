@@ -15,7 +15,6 @@
 
 #define TEXT_WIDTH   256
 #define TEXT_HEIGHT  24
-#define AUTO_BOOT_DELAY  30000000ULL // Three seconds, in units of 100 ns.
 
 typedef struct {
   EFI_GRAPHICS_OUTPUT_PROTOCOL   *Gop;
@@ -221,12 +220,11 @@ ShowBootScreen (
   )
 {
   BOOT_SCREEN   Screen;
-  EFI_EVENT     Events[2];
+  EFI_EVENT     WaitKey;
   EFI_INPUT_KEY Key;
   EFI_STATUS    Status;
   UINTN         EventIndex;
   BOOT_SCREEN_ACTION Selected;
-  BOOLEAN       AutoBoot;
 
   if (gST->ConIn == NULL ||
       EFI_ERROR (gBS->LocateProtocol (&gEfiGraphicsOutputProtocolGuid, NULL, (VOID **)&Screen.Gop)) ||
@@ -246,14 +244,14 @@ ShowBootScreen (
   Screen.Text = AllocatePool (TEXT_WIDTH * TEXT_HEIGHT * sizeof (*Screen.Text));
   Selected = BootScreenWindows;
   if (Screen.Frame != NULL && Screen.Text != NULL &&
-      !EFI_ERROR (DrawScreen (&Screen, Selected, FALSE)) &&
-      !EFI_ERROR (gBS->CreateEvent (EVT_TIMER, TPL_CALLBACK, NULL, NULL, &Events[1]))) {
-    Events[0] = gST->ConIn->WaitForKey;
-    AutoBoot = TRUE;
-    Status = gBS->SetTimer (Events[1], TimerRelative, AUTO_BOOT_DELAY);
-    while (!EFI_ERROR (Status)) {
-      Status = gBS->WaitForEvent (AutoBoot ? 2 : 1, Events, &EventIndex);
-      if (EFI_ERROR (Status) || EventIndex == 1) {
+      !EFI_ERROR (DrawScreen (&Screen, Selected, FALSE))) {
+    // No auto-boot: the menu waits until a key is pressed. Recovery is still
+    // reachable through sboot (Power + Volume Up + Home), so a stuck menu can
+    // never lock the phone out.
+    WaitKey = gST->ConIn->WaitForKey;
+    for (;;) {
+      Status = gBS->WaitForEvent (1, &WaitKey, &EventIndex);
+      if (EFI_ERROR (Status)) {
         Selected = BootScreenWindows;
         break;
       }
@@ -273,14 +271,9 @@ ShowBootScreen (
         } else {
           Selected = Selected == BootScreenRecovery ? BootScreenWindows : Selected + 1;
         }
-        AutoBoot = FALSE;
         DrawScreen (&Screen, Selected, FALSE);
       }
     }
-    if (EFI_ERROR (Status)) {
-      Selected = BootScreenWindows;
-    }
-    gBS->CloseEvent (Events[1]);
     DrawScreen (&Screen, Selected, TRUE);
   }
 
