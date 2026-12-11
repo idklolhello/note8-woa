@@ -25,6 +25,7 @@
 #define CREDIT_WIDTH      TEXT_WIDTH
 #define CREDIT_HEIGHT     TEXT_HEIGHT
 #define CREDIT_STEPS      8
+#define SHIMMER_STEP_MS   120
 
 typedef struct {
   EFI_GRAPHICS_OUTPUT_PROTOCOL   *Gop;
@@ -318,10 +319,7 @@ ShowBootScreen (
   )
 {
   BOOT_SCREEN   Screen;
-  EFI_EVENT     WaitKey;
   EFI_INPUT_KEY Key;
-  EFI_STATUS    Status;
-  UINTN         EventIndex;
   UINTN         Phase;
   UINTN         X;
   UINTN         Y;
@@ -362,18 +360,21 @@ ShowBootScreen (
     // reachable through sboot (Power + Volume Up + Home), so a stuck menu can
     // never lock the phone out.
     //
-    // The shimmer does not use a timer event. It only advances when the menu
-    // is redrawn for a key (and on the confirmed screen), which keeps the
-    // wait exactly like the version that was known to boot: a single-key
-    // WaitForEvent, no timer left pending on the way into the loader.
-    WaitKey = gST->ConIn->WaitForKey;
+    // The shimmer polls instead of using a timer event: sleep a step, check
+    // for a key without blocking, repaint the credit line in the next colour.
+    // A periodic timer event left pending on the way into the loader is the
+    // prime suspect for the blue-square hang in the previous build, so no
+    // timer event is created here at all.
     Phase = 0;
     for (;;) {
-      Status = gBS->WaitForEvent (1, &WaitKey, &EventIndex);
-      if (EFI_ERROR (Status)) {
-        Selected = BootScreenWindows;
-        break;
-      }
+      gBS->Stall (SHIMMER_STEP_MS * 1000);
+      Phase = (Phase + 1) % (CREDIT_STEPS * ARRAY_SIZE (mCreditColors));
+      DrawCredit (&Screen, Phase);
+      Screen.Gop->Blt (Screen.Gop, Screen.Frame, EfiBltBufferToVideo,
+                       Screen.CreditX, Screen.CreditY,
+                       Screen.CreditX, Screen.CreditY,
+                       Screen.CreditWidth, Screen.CreditHeight,
+                       Screen.Width * sizeof (*Screen.Frame));
       if (EFI_ERROR (gST->ConIn->ReadKeyStroke (gST->ConIn, &Key))) {
         continue;
       }
@@ -390,14 +391,7 @@ ShowBootScreen (
         } else {
           Selected = Selected == BootScreenRecovery ? BootScreenWindows : Selected + 1;
         }
-        Phase = (Phase + 1) % (CREDIT_STEPS * ARRAY_SIZE (mCreditColors));
         DrawScreen (&Screen, Selected, FALSE);
-        DrawCredit (&Screen, Phase);
-        Screen.Gop->Blt (Screen.Gop, Screen.Frame, EfiBltBufferToVideo,
-                         Screen.CreditX, Screen.CreditY,
-                         Screen.CreditX, Screen.CreditY,
-                         Screen.CreditWidth, Screen.CreditHeight,
-                         Screen.Width * sizeof (*Screen.Frame));
       }
     }
     DrawScreen (&Screen, Selected, TRUE);
