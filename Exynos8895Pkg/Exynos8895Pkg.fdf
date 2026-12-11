@@ -149,11 +149,6 @@ READ_LOCK_STATUS   = TRUE
   INF FatPkg/EnhancedFatDxe/Fat.inf
 
   #
-  # UEFI Shell
-  #
-  INF ShellPkg/Application/Shell/Shell.inf
-
-  #
   # Windows ARM64 boot manager, carried as a read-only FAT disk.
   #
   # Built by Tools/mkwinbootfat.py. Contains boot manager resources and BCD;

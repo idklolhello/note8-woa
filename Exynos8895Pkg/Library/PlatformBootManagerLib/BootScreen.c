@@ -16,6 +16,17 @@
 #define TEXT_WIDTH   256
 #define TEXT_HEIGHT  24
 
+//
+// The credit line is redrawn on its own so it can shimmer without touching
+// the rest of the frame.
+//
+#define CREDIT_TEXT       L"by idklolhello"
+#define CREDIT_OFFSET_X   188
+#define CREDIT_WIDTH      TEXT_WIDTH
+#define CREDIT_HEIGHT     TEXT_HEIGHT
+#define CREDIT_STEPS      8
+#define CREDIT_PERIOD     1200000ULL  // 120 ms, in units of 100 ns
+
 typedef struct {
   EFI_GRAPHICS_OUTPUT_PROTOCOL   *Gop;
   EFI_HII_FONT_PROTOCOL          *Font;
@@ -24,6 +35,11 @@ typedef struct {
   UINTN                          Width;
   UINTN                          Height;
   UINTN                          Unit;
+  EFI_GRAPHICS_OUTPUT_BLT_PIXEL  *Credit;
+  UINTN                          CreditX;
+  UINTN                          CreditY;
+  UINTN                          CreditWidth;
+  UINTN                          CreditHeight;
 } BOOT_SCREEN;
 
 STATIC CONST EFI_GRAPHICS_OUTPUT_BLT_PIXEL mInk        = { 0xF4, 0xF6, 0xF7, 0 };
@@ -33,6 +49,18 @@ STATIC CONST EFI_GRAPHICS_OUTPUT_BLT_PIXEL mWindows    = { 0xFF, 0xB5, 0x63, 0 }
 STATIC CONST EFI_GRAPHICS_OUTPUT_BLT_PIXEL mLine       = { 0x29, 0x26, 0x25, 0 };
 STATIC CONST EFI_GRAPHICS_OUTPUT_BLT_PIXEL mFocus      = { 0x1B, 0x18, 0x17, 0 };
 STATIC CONST EFI_GRAPHICS_OUTPUT_BLT_PIXEL mWindowsFocus = { 0x44, 0x2C, 0x15, 0 };
+
+//
+// Colours the credit line cycles through. Each one blends into the next.
+//
+STATIC CONST EFI_GRAPHICS_OUTPUT_BLT_PIXEL mCreditColors[] = {
+  { 0x86, 0xBF, 0xFF, 0 },  // sky
+  { 0xA8, 0x9E, 0xFF, 0 },  // violet
+  { 0xFF, 0x9E, 0xD2, 0 },  // pink
+  { 0xFF, 0xC4, 0x9E, 0 },  // peach
+  { 0xB8, 0xFF, 0xC8, 0 },  // mint
+  { 0x86, 0xD8, 0xFF, 0 }   // cyan
+};
 
 #define CHOICE_WIDTH   288
 #define CHOICE_HEIGHT   48
@@ -116,6 +144,80 @@ DrawText (
   }
 }
 
+STATIC UINT8
+BlendChannel (
+  IN UINT8  From,
+  IN UINT8  To,
+  IN UINTN  Step
+  )
+{
+  return (UINT8)((INTN)From + ((INTN)To - (INTN)From) * (INTN)Step / CREDIT_STEPS);
+}
+
+STATIC VOID
+SaveCreditBackground (
+  IN BOOT_SCREEN  *Screen
+  )
+{
+  UINTN  Row;
+
+  if (Screen->Credit == NULL) {
+    return;
+  }
+
+  for (Row = 0; Row < Screen->CreditHeight; Row++) {
+    CopyMem (Screen->Credit + Row * Screen->CreditWidth,
+             Screen->Frame + (Screen->CreditY + Row) * Screen->Width + Screen->CreditX,
+             Screen->CreditWidth * sizeof (*Screen->Frame));
+  }
+}
+
+//
+// Restore the background under the credit line, draw the text in the colour
+// for this phase and push only that strip to the panel.
+//
+STATIC VOID
+DrawCredit (
+  IN BOOT_SCREEN  *Screen,
+  IN UINTN        Phase
+  )
+{
+  EFI_GRAPHICS_OUTPUT_BLT_PIXEL  Color;
+  UINTN                          Row;
+  UINTN                          Index;
+  UINTN                          Step;
+  UINTN                          Count;
+
+  if (Screen->Credit == NULL) {
+    return;
+  }
+
+  for (Row = 0; Row < Screen->CreditHeight; Row++) {
+    CopyMem (Screen->Frame + (Screen->CreditY + Row) * Screen->Width + Screen->CreditX,
+             Screen->Credit + Row * Screen->CreditWidth,
+             Screen->CreditWidth * sizeof (*Screen->Frame));
+  }
+
+  Count = ARRAY_SIZE (mCreditColors);
+  Index = (Phase / CREDIT_STEPS) % Count;
+  Step  = Phase % CREDIT_STEPS;
+  Color.Red      = BlendChannel (mCreditColors[Index].Red,
+                                 mCreditColors[(Index + 1) % Count].Red, Step);
+  Color.Green    = BlendChannel (mCreditColors[Index].Green,
+                                 mCreditColors[(Index + 1) % Count].Green, Step);
+  Color.Blue     = BlendChannel (mCreditColors[Index].Blue,
+                                 mCreditColors[(Index + 1) % Count].Blue, Step);
+  Color.Reserved = 0;
+
+  DrawText (Screen, CREDIT_TEXT, Screen->CreditX, Screen->CreditY, Screen->Unit, Color);
+
+  Screen->Gop->Blt (Screen->Gop, Screen->Frame, EfiBltBufferToVideo,
+                    Screen->CreditX, Screen->CreditY,
+                    Screen->CreditX, Screen->CreditY,
+                    Screen->CreditWidth, Screen->CreditHeight,
+                    Screen->Width * sizeof (*Screen->Frame));
+}
+
 STATIC VOID
 DrawChoice (
   IN BOOT_SCREEN       *Screen,
@@ -187,14 +289,17 @@ DrawScreen (
     FillRect (Screen, 0, Row, Screen->Width, 1, Background);
   }
 
+  // Keep a clean copy of the strip behind the credit line; the animation
+  // restores it before drawing each new colour.
+  SaveCreditBackground (Screen);
+
   DrawText (Screen, L"Sexynos-WOA", X, Y, 2 * Unit, mInk);
 #if EXYNOS_PLATFORM_GREATLTE
   DrawText (Screen, L"Galaxy Note8 (greatlte)", X, Y + 41 * Unit, Unit, mMuted);
 #else
   DrawText (Screen, L"Galaxy S8 (dreamlte)", X, Y + 41 * Unit, Unit, mMuted);
 #endif
-  DrawText (Screen, L"by idklolhello", X + (CHOICE_WIDTH - 100) * Unit,
-            Y + 41 * Unit, Unit, mAccent);
+  DrawText (Screen, CREDIT_TEXT, Screen->CreditX, Screen->CreditY, Unit, mAccent);
 
   if (Confirmed) {
     DrawChoice (Screen, X, Y + 68 * Unit, Selected, TRUE, TRUE);
@@ -220,12 +325,17 @@ ShowBootScreen (
   )
 {
   BOOT_SCREEN   Screen;
-  EFI_EVENT     WaitKey;
+  EFI_EVENT     Events[2];
   EFI_INPUT_KEY Key;
   EFI_STATUS    Status;
   UINTN         EventIndex;
+  UINTN         Phase;
+  UINTN         X;
+  UINTN         Y;
+  BOOLEAN       Animate;
   BOOT_SCREEN_ACTION Selected;
 
+  ZeroMem (&Screen, sizeof (Screen));
   if (gST->ConIn == NULL ||
       EFI_ERROR (gBS->LocateProtocol (&gEfiGraphicsOutputProtocolGuid, NULL, (VOID **)&Screen.Gop)) ||
       EFI_ERROR (gBS->LocateProtocol (&gEfiHiiFontProtocolGuid, NULL, (VOID **)&Screen.Font)) ||
@@ -240,20 +350,41 @@ ShowBootScreen (
     return BootScreenWindows;
   }
 
+  X = (Screen.Width - CHOICE_WIDTH * Screen.Unit) / 2;
+  Y = (Screen.Height - LAYOUT_HEIGHT * Screen.Unit) / 2;
+  Screen.CreditX      = X + CREDIT_OFFSET_X * Screen.Unit;
+  Screen.CreditY      = Y + 41 * Screen.Unit;
+  // DrawText never renders wider than TEXT_WIDTH columns, so this strip holds
+  // every pixel the credit line can touch. Clip it to the panel.
+  Screen.CreditWidth  = MIN (CREDIT_WIDTH * Screen.Unit, Screen.Width - Screen.CreditX);
+  Screen.CreditHeight = CREDIT_HEIGHT * Screen.Unit;
+
   Screen.Frame = AllocatePool (Screen.Width * Screen.Height * sizeof (*Screen.Frame));
   Screen.Text = AllocatePool (TEXT_WIDTH * TEXT_HEIGHT * sizeof (*Screen.Text));
+  Screen.Credit = AllocatePool (Screen.CreditWidth * Screen.CreditHeight *
+                                sizeof (*Screen.Credit));
   Selected = BootScreenWindows;
-  if (Screen.Frame != NULL && Screen.Text != NULL &&
+  if (Screen.Frame != NULL && Screen.Text != NULL && Screen.Credit != NULL &&
       !EFI_ERROR (DrawScreen (&Screen, Selected, FALSE))) {
     // No auto-boot: the menu waits until a key is pressed. Recovery is still
     // reachable through sboot (Power + Volume Up + Home), so a stuck menu can
     // never lock the phone out.
-    WaitKey = gST->ConIn->WaitForKey;
+    Animate = !EFI_ERROR (gBS->CreateEvent (EVT_TIMER, TPL_CALLBACK, NULL, NULL, &Events[1]));
+    if (Animate) {
+      Animate = !EFI_ERROR (gBS->SetTimer (Events[1], TimerPeriodic, CREDIT_PERIOD));
+    }
+    Events[0] = gST->ConIn->WaitForKey;
+    Phase = 0;
     for (;;) {
-      Status = gBS->WaitForEvent (1, &WaitKey, &EventIndex);
+      Status = gBS->WaitForEvent (Animate ? 2 : 1, Events, &EventIndex);
       if (EFI_ERROR (Status)) {
         Selected = BootScreenWindows;
         break;
+      }
+      if (EventIndex == 1) {
+        Phase = (Phase + 1) % (CREDIT_STEPS * ARRAY_SIZE (mCreditColors));
+        DrawCredit (&Screen, Phase);
+        continue;
       }
       if (EFI_ERROR (gST->ConIn->ReadKeyStroke (gST->ConIn, &Key))) {
         continue;
@@ -274,6 +405,9 @@ ShowBootScreen (
         DrawScreen (&Screen, Selected, FALSE);
       }
     }
+    if (Animate) {
+      gBS->CloseEvent (Events[1]);
+    }
     DrawScreen (&Screen, Selected, TRUE);
   }
 
@@ -282,6 +416,9 @@ ShowBootScreen (
   }
   if (Screen.Text != NULL) {
     FreePool (Screen.Text);
+  }
+  if (Screen.Credit != NULL) {
+    FreePool (Screen.Credit);
   }
   return Selected;
 }
