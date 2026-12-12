@@ -15,22 +15,7 @@
 
 #define TEXT_WIDTH   256
 #define TEXT_HEIGHT  24
-
-//
-// The credit line is redrawn on its own so it can shimmer without touching
-// the rest of the frame.
-//
-#define CREDIT_TEXT       L"by idklolhello"
-#define CREDIT_OFFSET_X   188
-#define CREDIT_WIDTH      TEXT_WIDTH
-#define CREDIT_HEIGHT     TEXT_HEIGHT
-#define CREDIT_STEPS      8
-#define SHIMMER_STEP_MS   60
-//
-// 50 steps of 60 ms is three seconds: the menu boots Windows by itself
-// after that, unless the user moved the selection.
-//
-#define AUTO_BOOT_STEPS   50
+#define AUTO_BOOT_DELAY  30000000ULL // Three seconds, in units of 100 ns.
 
 typedef struct {
   EFI_GRAPHICS_OUTPUT_PROTOCOL   *Gop;
@@ -40,11 +25,6 @@ typedef struct {
   UINTN                          Width;
   UINTN                          Height;
   UINTN                          Unit;
-  EFI_GRAPHICS_OUTPUT_BLT_PIXEL  *Credit;
-  UINTN                          CreditX;
-  UINTN                          CreditY;
-  UINTN                          CreditWidth;
-  UINTN                          CreditHeight;
 } BOOT_SCREEN;
 
 STATIC CONST EFI_GRAPHICS_OUTPUT_BLT_PIXEL mInk        = { 0xF4, 0xF6, 0xF7, 0 };
@@ -54,18 +34,6 @@ STATIC CONST EFI_GRAPHICS_OUTPUT_BLT_PIXEL mWindows    = { 0xFF, 0xB5, 0x63, 0 }
 STATIC CONST EFI_GRAPHICS_OUTPUT_BLT_PIXEL mLine       = { 0x29, 0x26, 0x25, 0 };
 STATIC CONST EFI_GRAPHICS_OUTPUT_BLT_PIXEL mFocus      = { 0x1B, 0x18, 0x17, 0 };
 STATIC CONST EFI_GRAPHICS_OUTPUT_BLT_PIXEL mWindowsFocus = { 0x44, 0x2C, 0x15, 0 };
-
-//
-// Colours the credit line cycles through. Each one blends into the next.
-//
-STATIC CONST EFI_GRAPHICS_OUTPUT_BLT_PIXEL mCreditColors[] = {
-  { 0x86, 0xBF, 0xFF, 0 },  // sky
-  { 0xA8, 0x9E, 0xFF, 0 },  // violet
-  { 0xFF, 0x9E, 0xD2, 0 },  // pink
-  { 0xFF, 0xC4, 0x9E, 0 },  // peach
-  { 0xB8, 0xFF, 0xC8, 0 },  // mint
-  { 0x86, 0xD8, 0xFF, 0 }   // cyan
-};
 
 #define CHOICE_WIDTH   288
 #define CHOICE_HEIGHT   48
@@ -149,88 +117,6 @@ DrawText (
   }
 }
 
-STATIC UINT8
-BlendChannel (
-  IN UINT8  From,
-  IN UINT8  To,
-  IN UINTN  Step
-  )
-{
-  return (UINT8)((INTN)From + ((INTN)To - (INTN)From) * (INTN)Step / CREDIT_STEPS);
-}
-
-STATIC VOID
-SaveCreditBackground (
-  IN BOOT_SCREEN  *Screen
-  )
-{
-  UINTN  Row;
-
-  if (Screen->Credit == NULL) {
-    return;
-  }
-
-  for (Row = 0; Row < Screen->CreditHeight; Row++) {
-    CopyMem (Screen->Credit + Row * Screen->CreditWidth,
-             Screen->Frame + (Screen->CreditY + Row) * Screen->Width + Screen->CreditX,
-             Screen->CreditWidth * sizeof (*Screen->Frame));
-  }
-}
-
-//
-// Restore the background under the credit line, draw the text in the colour
-// for this phase and push only that strip to the panel.
-//
-STATIC VOID
-DrawCredit (
-  IN BOOT_SCREEN  *Screen,
-  IN UINTN        Phase
-  )
-{
-  EFI_GRAPHICS_OUTPUT_BLT_PIXEL  Color;
-  UINTN                          Row;
-  UINTN                          Index;
-  UINTN                          Step;
-  UINTN                          Count;
-
-  if (Screen->Credit == NULL) {
-    return;
-  }
-
-  for (Row = 0; Row < Screen->CreditHeight; Row++) {
-    CopyMem (Screen->Frame + (Screen->CreditY + Row) * Screen->Width + Screen->CreditX,
-             Screen->Credit + Row * Screen->CreditWidth,
-             Screen->CreditWidth * sizeof (*Screen->Frame));
-  }
-
-  Count = ARRAY_SIZE (mCreditColors);
-  Index = (Phase / CREDIT_STEPS) % Count;
-  Step  = Phase % CREDIT_STEPS;
-  Color.Red      = BlendChannel (mCreditColors[Index].Red,
-                                 mCreditColors[(Index + 1) % Count].Red, Step);
-  Color.Green    = BlendChannel (mCreditColors[Index].Green,
-                                 mCreditColors[(Index + 1) % Count].Green, Step);
-  Color.Blue     = BlendChannel (mCreditColors[Index].Blue,
-                                 mCreditColors[(Index + 1) % Count].Blue, Step);
-  Color.Reserved = 0;
-
-  DrawText (Screen, CREDIT_TEXT, Screen->CreditX, Screen->CreditY, Screen->Unit, Color);
-}
-
-//
-// Push the whole frame. The panel is only ever written this way: a partial
-// blit is the one thing the working build never did.
-//
-STATIC VOID
-BlitFull (
-  IN BOOT_SCREEN  *Screen
-  )
-{
-  Screen->Gop->Blt (Screen->Gop, Screen->Frame, EfiBltBufferToVideo,
-                    0, 0, 0, 0, Screen->Width, Screen->Height,
-                    Screen->Width * sizeof (*Screen->Frame));
-}
-
 STATIC VOID
 DrawChoice (
   IN BOOT_SCREEN       *Screen,
@@ -302,17 +188,14 @@ DrawScreen (
     FillRect (Screen, 0, Row, Screen->Width, 1, Background);
   }
 
-  // Keep a clean copy of the strip behind the credit line; the animation
-  // restores it before drawing each new colour.
-  SaveCreditBackground (Screen);
-
   DrawText (Screen, L"Sexynos-WOA", X, Y, 2 * Unit, mInk);
 #if EXYNOS_PLATFORM_GREATLTE
   DrawText (Screen, L"Galaxy Note8 (greatlte)", X, Y + 41 * Unit, Unit, mMuted);
 #else
   DrawText (Screen, L"Galaxy S8 (dreamlte)", X, Y + 41 * Unit, Unit, mMuted);
 #endif
-  DrawText (Screen, CREDIT_TEXT, Screen->CreditX, Screen->CreditY, Unit, mAccent);
+  DrawText (Screen, L"by idklolhello", X + (CHOICE_WIDTH - 100) * Unit,
+            Y + 41 * Unit, Unit, mAccent);
 
   if (Confirmed) {
     DrawChoice (Screen, X, Y + 68 * Unit, Selected, TRUE, TRUE);
@@ -337,17 +220,14 @@ ShowBootScreen (
   VOID
   )
 {
-  BOOT_SCREEN       Screen;
-  EFI_EVENT         Events[2];
-  EFI_INPUT_KEY     Key;
-  UINTN             Phase;
-  UINTN             X;
-  UINTN             Y;
-  UINTN             EventIndex;
+  BOOT_SCREEN   Screen;
+  EFI_EVENT     Events[2];
+  EFI_INPUT_KEY Key;
+  EFI_STATUS    Status;
+  UINTN         EventIndex;
   BOOT_SCREEN_ACTION Selected;
-  BOOLEAN           AutoBoot;
+  BOOLEAN       AutoBoot;
 
-  ZeroMem (&Screen, sizeof (Screen));
   if (gST->ConIn == NULL ||
       EFI_ERROR (gBS->LocateProtocol (&gEfiGraphicsOutputProtocolGuid, NULL, (VOID **)&Screen.Gop)) ||
       EFI_ERROR (gBS->LocateProtocol (&gEfiHiiFontProtocolGuid, NULL, (VOID **)&Screen.Font)) ||
@@ -355,76 +235,52 @@ ShowBootScreen (
     return BootScreenWindows;
   }
 
-  Screen.Width  = Screen.Gop->Mode->Info->HorizontalResolution;
+  Screen.Width = Screen.Gop->Mode->Info->HorizontalResolution;
   Screen.Height = Screen.Gop->Mode->Info->VerticalResolution;
-  Screen.Unit   = MIN (Screen.Width / 320, Screen.Height / 300);
+  Screen.Unit = MIN (Screen.Width / 320, Screen.Height / 300);
   if (Screen.Unit == 0 || Screen.Width > 4096 || Screen.Height > 4096) {
     return BootScreenWindows;
   }
 
-  X = (Screen.Width - CHOICE_WIDTH * Screen.Unit) / 2;
-  Y = (Screen.Height - LAYOUT_HEIGHT * Screen.Unit) / 2;
-  Screen.CreditX      = X + CREDIT_OFFSET_X * Screen.Unit;
-  Screen.CreditY      = Y + 41 * Screen.Unit;
-  Screen.CreditWidth  = MIN (CREDIT_WIDTH * Screen.Unit, Screen.Width - Screen.CreditX);
-  Screen.CreditHeight = CREDIT_HEIGHT * Screen.Unit;
-
-  Screen.Frame  = AllocatePool (Screen.Width * Screen.Height * sizeof (*Screen.Frame));
-  Screen.Text   = AllocatePool (TEXT_WIDTH * TEXT_HEIGHT * sizeof (*Screen.Text));
-  Screen.Credit = AllocatePool (Screen.CreditWidth * Screen.CreditHeight *
-                                sizeof (*Screen.Credit));
+  Screen.Frame = AllocatePool (Screen.Width * Screen.Height * sizeof (*Screen.Frame));
+  Screen.Text = AllocatePool (TEXT_WIDTH * TEXT_HEIGHT * sizeof (*Screen.Text));
   Selected = BootScreenWindows;
-  if (Screen.Frame != NULL && Screen.Text != NULL && Screen.Credit != NULL &&
-      !EFI_ERROR (DrawScreen (&Screen, Selected, FALSE))) {
-    //
-    // A periodic timer only marks the beat. The credit line is redrawn and
-    // pushed from this wait loop, never from the notification function, and
-    // the whole frame is sent, as in the build that booted Windows.
-    //
+  if (Screen.Frame != NULL && Screen.Text != NULL &&
+      !EFI_ERROR (DrawScreen (&Screen, Selected, FALSE)) &&
+      !EFI_ERROR (gBS->CreateEvent (EVT_TIMER, TPL_CALLBACK, NULL, NULL, &Events[1]))) {
     Events[0] = gST->ConIn->WaitForKey;
-    if (!EFI_ERROR (gBS->CreateEvent (EVT_TIMER, TPL_CALLBACK, NULL, NULL, &Events[1]))) {
-      if (!EFI_ERROR (gBS->SetTimer (Events[1], TimerPeriodic, SHIMMER_STEP_MS * 10000ULL))) {
-        AutoBoot = TRUE;
-        Phase    = 0;
-        for (;;) {
-          if (EFI_ERROR (gBS->WaitForEvent (2, Events, &EventIndex))) {
-            Selected = BootScreenWindows;
-            break;
-          }
-          if (EventIndex == 1) {
-            Phase = (Phase + 1) % (CREDIT_STEPS * ARRAY_SIZE (mCreditColors));
-            DrawCredit (&Screen, Phase);
-            BlitFull (&Screen);
-            if (AutoBoot && Phase >= AUTO_BOOT_STEPS) {
-              Selected = BootScreenWindows;
-              break;
-            }
-            continue;
-          }
-          if (EFI_ERROR (gST->ConIn->ReadKeyStroke (gST->ConIn, &Key))) {
-            continue;
-          }
-          if (Key.ScanCode == SCAN_ESC) {
-            Selected = BootScreenSettings;
-            break;
-          }
-          if (Key.UnicodeChar == CHAR_CARRIAGE_RETURN) {
-            break;
-          }
-          if (Key.ScanCode == SCAN_UP || Key.ScanCode == SCAN_DOWN) {
-            if (Key.ScanCode == SCAN_UP) {
-              Selected = Selected == BootScreenWindows ? BootScreenRecovery : Selected - 1;
-            } else {
-              Selected = Selected == BootScreenRecovery ? BootScreenWindows : Selected + 1;
-            }
-            AutoBoot = FALSE;
-            DrawScreen (&Screen, Selected, FALSE);
-          }
-        }
-        gBS->SetTimer (Events[1], TimerCancel, 0);
+    AutoBoot = TRUE;
+    Status = gBS->SetTimer (Events[1], TimerRelative, AUTO_BOOT_DELAY);
+    while (!EFI_ERROR (Status)) {
+      Status = gBS->WaitForEvent (AutoBoot ? 2 : 1, Events, &EventIndex);
+      if (EFI_ERROR (Status) || EventIndex == 1) {
+        Selected = BootScreenWindows;
+        break;
       }
-      gBS->CloseEvent (Events[1]);
+      if (EFI_ERROR (gST->ConIn->ReadKeyStroke (gST->ConIn, &Key))) {
+        continue;
+      }
+      if (Key.ScanCode == SCAN_ESC) {
+        Selected = BootScreenSettings;
+        break;
+      }
+      if (Key.UnicodeChar == CHAR_CARRIAGE_RETURN) {
+        break;
+      }
+      if (Key.ScanCode == SCAN_UP || Key.ScanCode == SCAN_DOWN) {
+        if (Key.ScanCode == SCAN_UP) {
+          Selected = Selected == BootScreenWindows ? BootScreenRecovery : Selected - 1;
+        } else {
+          Selected = Selected == BootScreenRecovery ? BootScreenWindows : Selected + 1;
+        }
+        AutoBoot = FALSE;
+        DrawScreen (&Screen, Selected, FALSE);
+      }
     }
+    if (EFI_ERROR (Status)) {
+      Selected = BootScreenWindows;
+    }
+    gBS->CloseEvent (Events[1]);
     DrawScreen (&Screen, Selected, TRUE);
   }
 
@@ -433,9 +289,6 @@ ShowBootScreen (
   }
   if (Screen.Text != NULL) {
     FreePool (Screen.Text);
-  }
-  if (Screen.Credit != NULL) {
-    FreePool (Screen.Credit);
   }
   return Selected;
 }
