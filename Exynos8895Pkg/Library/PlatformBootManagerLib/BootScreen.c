@@ -26,6 +26,11 @@
 #define CREDIT_HEIGHT     TEXT_HEIGHT
 #define CREDIT_STEPS      8
 #define SHIMMER_STEP_MS   120
+//
+// 25 steps of 120 ms is three seconds: the menu boots Windows by itself
+// after that, unless the user moved the selection.
+//
+#define AUTO_BOOT_STEPS   25
 
 typedef struct {
   EFI_GRAPHICS_OUTPUT_PROTOCOL   *Gop;
@@ -324,6 +329,7 @@ ShowBootScreen (
   UINTN         X;
   UINTN         Y;
   BOOT_SCREEN_ACTION Selected;
+  BOOLEAN       AutoBoot;
 
   ZeroMem (&Screen, sizeof (Screen));
   if (gST->ConIn == NULL ||
@@ -356,20 +362,19 @@ ShowBootScreen (
   Selected = BootScreenWindows;
   if (Screen.Frame != NULL && Screen.Text != NULL && Screen.Credit != NULL &&
       !EFI_ERROR (DrawScreen (&Screen, Selected, FALSE))) {
-    // No auto-boot: the menu waits until a key is pressed. Recovery is still
-    // reachable through sboot (Power + Volume Up + Home), so a stuck menu can
-    // never lock the phone out.
-    //
-    // The shimmer polls instead of using a timer event: sleep a step, check
-    // for a key without blocking, repaint the credit line in the next colour.
-    // A periodic timer event left pending on the way into the loader is the
-    // prime suspect for the blue-square hang in the previous build, so no
-    // timer event is created here at all.
-    Phase = 0;
+    // Boot Windows by itself after about three seconds, like the build that
+    // worked, but without a timer event: sleep one shimmer step, then look at
+    // the clock and at the keyboard.
+    AutoBoot = TRUE;
+    Phase    = 0;
     for (;;) {
       gBS->Stall (SHIMMER_STEP_MS * 1000);
       Phase = (Phase + 1) % (CREDIT_STEPS * ARRAY_SIZE (mCreditColors));
       DrawCredit (&Screen, Phase);
+      if (AutoBoot && Phase >= AUTO_BOOT_STEPS) {
+        Selected = BootScreenWindows;
+        break;
+      }
       Screen.Gop->Blt (Screen.Gop, Screen.Frame, EfiBltBufferToVideo,
                        Screen.CreditX, Screen.CreditY,
                        Screen.CreditX, Screen.CreditY,
@@ -391,6 +396,7 @@ ShowBootScreen (
         } else {
           Selected = Selected == BootScreenRecovery ? BootScreenWindows : Selected + 1;
         }
+        AutoBoot = FALSE;
         DrawScreen (&Screen, Selected, FALSE);
       }
     }

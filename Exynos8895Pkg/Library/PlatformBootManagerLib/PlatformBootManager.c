@@ -54,13 +54,10 @@
 #include "GpuProbe.h"
 
 //
-// FILE_GUID of MdeModulePkg/Application/UiApp/UiApp.inf, declared in
-// MdeModulePkg.dec as gUiAppFileGuid. This library uses it as the fallback
-// boot option so BDS always has something to launch.
+// No header declares this one: it is a plain entry in ShellPkg.dec, so the
+// declaration arrives through AutoGen.h because the INF names it under [Guids].
 //
-STATIC CONST EFI_GUID  mUiAppFileGuid = {
-  0x462CAA21, 0x7614, 0x4503, { 0x83, 0x6E, 0x8A, 0xB6, 0xF4, 0x66, 0x23, 0x31 }
-};
+extern EFI_GUID  gUefiShellFileGuid;
 
 #define WINDOWS_LOADER_PATH L"\\EFI\\Microsoft\\Boot\\bootmgfw.efi"
 
@@ -607,10 +604,10 @@ RequestFirmwareUi (
 /**
   Create a boot option for a file in the firmware volume this driver came from.
 
-  BDS boots what the BootOrder variable names, and nothing else. A volume with
-  no boot option at all makes the boot manager run to the end of an empty list
-  and give up with "Nothing to boot. Firmware is up", so the setup application
-  is registered as a last resort.
+  BDS boots what the BootOrder variable names, and nothing else. The Shell is
+  built into the volume but no boot option ever pointed at it, so the boot
+  manager ran to the end of an empty list and gave up - which is exactly what
+  the panel reported: "Nothing to boot. Firmware is up".
 
   The variable store is emulated and starts empty on every boot, so this has to
   happen on every boot too, not once at first run.
@@ -736,8 +733,8 @@ PlatformBootManagerBeforeConsole (
   // third-party image until the event arrives - Defer3rdPartyImageLoad returns
   // EFI_ACCESS_DENIED and the image never runs at all.
   //
-  // Which is exactly what happened to both loaders that were tried here. Images
-  // built into the firmware volume were never affected, because those are not
+  // Which is exactly what happened to both loaders that were tried here. The
+  // Shell was never affected: it comes out of the firmware volume, which is not
   // third-party by that definition, so the firmware looked entirely healthy
   // while refusing to start anything it had not built itself.
   //
@@ -873,9 +870,10 @@ PlatformBootManagerAfterConsole (
 
   //
   // Give BDS something to boot. Without this the boot order is empty and the
-  // firmware stops at PlatformBootManagerUnableToBoot.
+  // firmware stops at PlatformBootManagerUnableToBoot with the Shell sitting
+  // unused in the volume.
   //
-  RegisterFvBootOption (&mUiAppFileGuid, L"UEFI Settings");
+  RegisterFvBootOption (&gUefiShellFileGuid, L"UEFI Shell");
 
   //
   // Turn whatever is plugged in into boot options.
