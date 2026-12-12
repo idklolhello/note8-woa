@@ -25,12 +25,12 @@
 #define CREDIT_WIDTH      TEXT_WIDTH
 #define CREDIT_HEIGHT     TEXT_HEIGHT
 #define CREDIT_STEPS      8
-#define SHIMMER_STEP_MS   120
+#define SHIMMER_STEP_MS   60
 //
-// 25 steps of 120 ms is three seconds: the menu boots Windows by itself
+// 50 steps of 60 ms is three seconds: the menu boots Windows by itself
 // after that, unless the user moved the selection.
 //
-#define AUTO_BOOT_STEPS   25
+#define AUTO_BOOT_STEPS   50
 
 typedef struct {
   EFI_GRAPHICS_OUTPUT_PROTOCOL   *Gop;
@@ -217,6 +217,20 @@ DrawCredit (
   DrawText (Screen, CREDIT_TEXT, Screen->CreditX, Screen->CreditY, Screen->Unit, Color);
 }
 
+//
+// Push the whole frame. The panel is only ever written this way: a partial
+// blit is the one thing the working build never did.
+//
+STATIC VOID
+BlitFull (
+  IN BOOT_SCREEN  *Screen
+  )
+{
+  Screen->Gop->Blt (Screen->Gop, Screen->Frame, EfiBltBufferToVideo,
+                    0, 0, 0, 0, Screen->Width, Screen->Height,
+                    Screen->Width * sizeof (*Screen->Frame));
+}
+
 STATIC VOID
 DrawChoice (
   IN BOOT_SCREEN       *Screen,
@@ -323,13 +337,15 @@ ShowBootScreen (
   VOID
   )
 {
-  BOOT_SCREEN   Screen;
-  EFI_INPUT_KEY Key;
-  UINTN         Phase;
-  UINTN         X;
-  UINTN         Y;
+  BOOT_SCREEN       Screen;
+  EFI_EVENT         Events[2];
+  EFI_INPUT_KEY     Key;
+  UINTN             Phase;
+  UINTN             X;
+  UINTN             Y;
+  UINTN             EventIndex;
   BOOT_SCREEN_ACTION Selected;
-  BOOLEAN       AutoBoot;
+  BOOLEAN           AutoBoot;
 
   ZeroMem (&Screen, sizeof (Screen));
   if (gST->ConIn == NULL ||
@@ -339,9 +355,9 @@ ShowBootScreen (
     return BootScreenWindows;
   }
 
-  Screen.Width = Screen.Gop->Mode->Info->HorizontalResolution;
+  Screen.Width  = Screen.Gop->Mode->Info->HorizontalResolution;
   Screen.Height = Screen.Gop->Mode->Info->VerticalResolution;
-  Screen.Unit = MIN (Screen.Width / 320, Screen.Height / 300);
+  Screen.Unit   = MIN (Screen.Width / 320, Screen.Height / 300);
   if (Screen.Unit == 0 || Screen.Width > 4096 || Screen.Height > 4096) {
     return BootScreenWindows;
   }
@@ -350,55 +366,64 @@ ShowBootScreen (
   Y = (Screen.Height - LAYOUT_HEIGHT * Screen.Unit) / 2;
   Screen.CreditX      = X + CREDIT_OFFSET_X * Screen.Unit;
   Screen.CreditY      = Y + 41 * Screen.Unit;
-  // DrawText never renders wider than TEXT_WIDTH columns, so this strip holds
-  // every pixel the credit line can touch. Clip it to the panel.
   Screen.CreditWidth  = MIN (CREDIT_WIDTH * Screen.Unit, Screen.Width - Screen.CreditX);
   Screen.CreditHeight = CREDIT_HEIGHT * Screen.Unit;
 
-  Screen.Frame = AllocatePool (Screen.Width * Screen.Height * sizeof (*Screen.Frame));
-  Screen.Text = AllocatePool (TEXT_WIDTH * TEXT_HEIGHT * sizeof (*Screen.Text));
+  Screen.Frame  = AllocatePool (Screen.Width * Screen.Height * sizeof (*Screen.Frame));
+  Screen.Text   = AllocatePool (TEXT_WIDTH * TEXT_HEIGHT * sizeof (*Screen.Text));
   Screen.Credit = AllocatePool (Screen.CreditWidth * Screen.CreditHeight *
                                 sizeof (*Screen.Credit));
   Selected = BootScreenWindows;
   if (Screen.Frame != NULL && Screen.Text != NULL && Screen.Credit != NULL &&
       !EFI_ERROR (DrawScreen (&Screen, Selected, FALSE))) {
-    // Boot Windows by itself after about three seconds, like the build that
-    // worked, but without a timer event: sleep one shimmer step, then look at
-    // the clock and at the keyboard.
-    AutoBoot = TRUE;
-    Phase    = 0;
-    for (;;) {
-      gBS->Stall (SHIMMER_STEP_MS * 1000);
-      Phase = (Phase + 1) % (CREDIT_STEPS * ARRAY_SIZE (mCreditColors));
-      DrawCredit (&Screen, Phase);
-      if (AutoBoot && Phase >= AUTO_BOOT_STEPS) {
-        Selected = BootScreenWindows;
-        break;
-      }
-      Screen.Gop->Blt (Screen.Gop, Screen.Frame, EfiBltBufferToVideo,
-                       Screen.CreditX, Screen.CreditY,
-                       Screen.CreditX, Screen.CreditY,
-                       Screen.CreditWidth, Screen.CreditHeight,
-                       Screen.Width * sizeof (*Screen.Frame));
-      if (EFI_ERROR (gST->ConIn->ReadKeyStroke (gST->ConIn, &Key))) {
-        continue;
-      }
-      if (Key.ScanCode == SCAN_ESC) {
-        Selected = BootScreenSettings;
-        break;
-      }
-      if (Key.UnicodeChar == CHAR_CARRIAGE_RETURN) {
-        break;
-      }
-      if (Key.ScanCode == SCAN_UP || Key.ScanCode == SCAN_DOWN) {
-        if (Key.ScanCode == SCAN_UP) {
-          Selected = Selected == BootScreenWindows ? BootScreenRecovery : Selected - 1;
-        } else {
-          Selected = Selected == BootScreenRecovery ? BootScreenWindows : Selected + 1;
+    //
+    // A periodic timer only marks the beat. The credit line is redrawn and
+    // pushed from this wait loop, never from the notification function, and
+    // the whole frame is sent, as in the build that booted Windows.
+    //
+    Events[0] = gST->ConIn->WaitForKey;
+    if (!EFI_ERROR (gBS->CreateEvent (EVT_TIMER, TPL_CALLBACK, NULL, NULL, &Events[1]))) {
+      if (!EFI_ERROR (gBS->SetTimer (Events[1], TimerPeriodic, SHIMMER_STEP_MS * 10000ULL))) {
+        AutoBoot = TRUE;
+        Phase    = 0;
+        for (;;) {
+          if (EFI_ERROR (gBS->WaitForEvent (2, Events, &EventIndex))) {
+            Selected = BootScreenWindows;
+            break;
+          }
+          if (EventIndex == 1) {
+            Phase = (Phase + 1) % (CREDIT_STEPS * ARRAY_SIZE (mCreditColors));
+            DrawCredit (&Screen, Phase);
+            BlitFull (&Screen);
+            if (AutoBoot && Phase >= AUTO_BOOT_STEPS) {
+              Selected = BootScreenWindows;
+              break;
+            }
+            continue;
+          }
+          if (EFI_ERROR (gST->ConIn->ReadKeyStroke (gST->ConIn, &Key))) {
+            continue;
+          }
+          if (Key.ScanCode == SCAN_ESC) {
+            Selected = BootScreenSettings;
+            break;
+          }
+          if (Key.UnicodeChar == CHAR_CARRIAGE_RETURN) {
+            break;
+          }
+          if (Key.ScanCode == SCAN_UP || Key.ScanCode == SCAN_DOWN) {
+            if (Key.ScanCode == SCAN_UP) {
+              Selected = Selected == BootScreenWindows ? BootScreenRecovery : Selected - 1;
+            } else {
+              Selected = Selected == BootScreenRecovery ? BootScreenWindows : Selected + 1;
+            }
+            AutoBoot = FALSE;
+            DrawScreen (&Screen, Selected, FALSE);
+          }
         }
-        AutoBoot = FALSE;
-        DrawScreen (&Screen, Selected, FALSE);
+        gBS->SetTimer (Events[1], TimerCancel, 0);
       }
+      gBS->CloseEvent (Events[1]);
     }
     DrawScreen (&Screen, Selected, TRUE);
   }
