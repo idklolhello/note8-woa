@@ -1,3 +1,5 @@
+![banner](banner.png)
+
 # Sexynos-WOA — Galaxy Note8 (greatlte)
 
 Windows 11 ARM64 on Samsung Galaxy Note8 (SM-N950F, Exynos 8895).
@@ -32,3 +34,7 @@ Not working: buttons, Wi-Fi, USB host, audio, Bluetooth.
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+---
+
+This project is 99.9% made by a neural network. sry

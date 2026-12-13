@@ -1,3 +1,5 @@
+![banner](banner.png)
+
 # Sexynos-WOA — Galaxy Note8 (greatlte)
 
 Windows 11 ARM64 на Samsung Galaxy Note8 (SM-N950F, Exynos 8895).
@@ -32,3 +34,7 @@ Windows 11 ARM64 на Samsung Galaxy Note8 (SM-N950F, Exynos 8895).
 ## Лицензия
 
 MIT. См. [LICENSE](LICENSE).
+
+---
+
+Проект сделан на 99.9% нейросетью. Сорян.
