@@ -1,3 +1,5 @@
+**English** | [Русский](README.ru.md)
+
 # Install helpers
 
 PC-side scripts for the greatlte (Galaxy Note8) port. They talk to the phone

@@ -24,7 +24,7 @@ Windows 11 ARM64 на Samsung Galaxy Note8 (SM-N950F, Exynos 8895).
 
 ## Установка (только Note8)
 
-[Install/README.md](Install/README.md) и
+[Install/README.ru.md](Install/README.ru.md) и
 [Docs/GREATLTE.ru.md](Docs/GREATLTE.ru.md) (разметка и отличия).
 
 ```powershell
