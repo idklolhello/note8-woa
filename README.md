@@ -37,4 +37,4 @@ MIT. See [LICENSE](LICENSE).
 
 ---
 
-This project is 99.9% made by a neural network. sry
+This project is 99.9% made by a AI. sry
