@@ -24,7 +24,9 @@ USB host, audio, Bluetooth: not working.
 
 ## Install
 
-See [Docs/INSTALL.md](Docs/INSTALL.md) and [Install/README.md](Install/README.md).
+Note8 install guide: [Install/README.md](Install/README.md) (one command)
+and [Docs/GREATLTE.md](Docs/GREATLTE.md) (Note8 layout and differences).
+`Docs/INSTALL.md` is the base S8 (dreamlte) guide.
 
 ```powershell
 .\Install\install-windows.ps1 -Iso D:\win11arm64.iso -Yes

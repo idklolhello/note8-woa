@@ -23,7 +23,9 @@ Wi-Fi,USB host, звук, Bluetooth: не работают.
 
 ## Установка
 
-См. [Docs/INSTALL.ru.md](Docs/INSTALL.ru.md) и [Install/README.md](Install/README.md).
+Инструкция для Note8: [Install/README.md](Install/README.md) (одна команда)
+и [Docs/GREATLTE.ru.md](Docs/GREATLTE.ru.md) (разметка и отличия Note8).
+`Docs/INSTALL.ru.md` — базовый гайд для S8 (dreamlte).
 
 ```powershell
 .\Install\install-windows.ps1 -Iso D:\win11arm64.iso -Yes
