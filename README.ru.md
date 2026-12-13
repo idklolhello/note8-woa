@@ -17,10 +17,9 @@ Windows 11 ARM64 на Samsung Galaxy Note8 (SM-N950F, Exynos 8895).
 - UEFI + загрузка с UFS, меню
 - Экран и тач, S Pen
 - Кнопки, батарея/зарядка
-- Wi-Fi (BCM4361)
 - Mali-G71 (нестабильно)
 
-USB host, звук, Bluetooth: не работают.
+Wi-Fi,USB host, звук, Bluetooth: не работают.
 
 ## Установка
 
