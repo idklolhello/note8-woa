@@ -90,7 +90,7 @@
 ### 6.1 Тач (`Drivers/Exynos8895Touch`)
 
 HSI2C на PERIC1 (`GPE3`), HID-минидрайвер. Логический диапазон 0..4095,
-ориентация портретная. Проверен пользователем.
+ориентация портретная.
 
 ### 6.2 S Pen (`Drivers/Exynos8895Pen`)
 
@@ -124,7 +124,7 @@ wakeup-EINT идёт на INTID 48. В DSDT у `PEN0` указан `Interrupt { 
 `HKLM\SYSTEM\CurrentControlSet\Services\Exynos8895Pen`
 (`QueryOk`, `FwVer`, `StatsPkt`, `StatsWdg`, `Pdct`, `Gpa2Dat`).
 
-### 6.3 Кнопки (`Drivers/Exynos8895Buttons`)
+### 6.3 Кнопки (`Drivers/Exynos8895Buttons`) — сейчас не работают
 
 `GPA0[3]` VolUp, `GPA0[4]` VolDown, `GPA0[6]` Bixby, `GPA2[4]` Power.
 INTID 35/36/38 и общий 48. Диагностика — в службе `Exynos8895Buttons`.
@@ -134,7 +134,7 @@ INTID 35/36/38 и общий 48. Диагностика — в службе `Exy
 Топливомер S2MPS17 через SPEEDY `0x15B50000`. Показывает заряд и состояние
 зарядки; RGB-светодиод уведомлений тоже работает.
 
-### 6.5 Wi-Fi (`Drivers/Exynos8895Wifi`)
+### 6.5 Wi-Fi (`Drivers/Exynos8895Wifi`) — сейчас не работает
 
 BCM4361 на PCIe. Драйвер WiFiCx, прошивка `fw.bin`, NVRAM и CLM **встроены
 в .sys** на этапе сборки из файлов телефона (`/vendor/firmware`).
@@ -202,5 +202,6 @@ USB в Windows не работает (см. ниже), поэтому все п�
 | USB host / OTG | нет драйвера S2MM005 (переключатель ролей Type-C) и нет управления OTG-boost в MAX77865 |
 | Звук и Bluetooth | устройств нет в DSDT, нужен новый драйвер |
 | Стабильный Mali | драйвер UMD нестабилен при композиции |
+| Кнопки | драйвер есть, но отчёты не доходят (в работе) |
+| Wi-Fi (BCM4361) | драйвер есть, но ioctl не завершается (в работе) |
 
-Wi-Fi и S Pen работают; это главное, что пользователь просил в первую очередь.

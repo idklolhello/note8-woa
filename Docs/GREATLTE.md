@@ -120,7 +120,7 @@ Driver diagnostics live in
 `HKLM\SYSTEM\CurrentControlSet\Services\Exynos8895Pen`
 (`QueryOk`, `FwVer`, `StatsPkt`, `StatsWdg`, `Pdct`, `Gpa2Dat`).
 
-### Buttons (`Drivers/Exynos8895Buttons`)
+### Buttons (`Drivers/Exynos8895Buttons`) (currently not working)
 
 `GPA0[3]` VolUp, `GPA0[4]` VolDown, `GPA0[6]` Bixby, `GPA2[4]` Power.
 INTID 35/36/38 and shared 48.
@@ -130,7 +130,7 @@ INTID 35/36/38 and shared 48.
 S2MPS17 fuel gauge through SPEEDY `0x15B50000`; charge state and the
 notification RGB LED work.
 
-### Wi-Fi (`Drivers/Exynos8895Wifi`)
+### Wi-Fi (`Drivers/Exynos8895Wifi`) (currently not working)
 
 BCM4361 over PCIe, WiFiCx driver. Firmware (`fw.bin`), NVRAM and CLM are
 **embedded into the .sys** at build time from the phone's `/vendor/firmware`.
@@ -191,3 +191,5 @@ Non-obvious rules:
 | USB host / OTG | no S2MM005 Type-C role-switch driver and no OTG-boost control in MAX77865 |
 | Audio, Bluetooth | no devices in DSDT yet, needs a new driver |
 | Stable Mali | UMD is unstable under desktop composition |
+| Hardware buttons | driver present, reports not delivered (in progress) |
+| Wi-Fi (BCM4361) | driver present, ioctl does not complete (in progress) |
